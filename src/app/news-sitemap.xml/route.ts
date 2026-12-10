@@ -3,65 +3,82 @@ import { siteConfig } from "@/config/site";
 
 export const dynamic = "force-dynamic";
 
-const NEWS_SITEMAP_DAYS = 4;
+const NEWS_SITEMAP_DAYS = 2;
 const MAX_NEWS_URLS = 1000;
+
+const SITE_URL = siteConfig.url.replace(/\/+$/, "");
 
 export async function GET() {
   const articles = await getAllPublishedArticles();
 
   const now = Date.now();
 
-  const recentArticles = articles
-    .filter((article) => {
-      if (!article.slug || !article.createdAt) {
-        return false;
-      }
+  const newsAgeLimit =
+    NEWS_SITEMAP_DAYS * 24 * 60 * 60 * 1000;
+
+  const validArticles = articles
+    .filter((article) => article.slug && article.title)
+    .map((article) => {
+      const date = article.createdAt
+        ? new Date(article.createdAt)
+        : null;
 
       const publishedTime =
-        new Date(article.createdAt).getTime();
+        date && !Number.isNaN(date.getTime())
+          ? date.getTime()
+          : null;
 
-      if (Number.isNaN(publishedTime)) {
-        return false;
-      }
-
-      return (
-        publishedTime <= now &&
-        now - publishedTime <=
-          NEWS_SITEMAP_DAYS *
-            24 *
-            60 *
-            60 *
-            1000
-      );
+      return {
+        ...article,
+        publishedTime,
+      };
     })
     .sort(
       (a, b) =>
-        new Date(b.createdAt!).getTime() -
-        new Date(a.createdAt!).getTime()
-    )
-    .slice(0, MAX_NEWS_URLS);
+        (b.publishedTime ?? 0) -
+        (a.publishedTime ?? 0)
+    );
+
+  const uniqueArticles = Array.from(
+    new Map(
+      validArticles.map((article) => [
+        article.slug,
+        article,
+      ])
+    ).values()
+  ).slice(0, MAX_NEWS_URLS);
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset
   xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
 >
-${recentArticles
+${uniqueArticles
   .map((article) => {
-    const publishedAt = new Date(
-      article.createdAt!
-    ).toISOString();
+    const articleUrl =
+      `${SITE_URL}/news/${encodeURIComponent(article.slug)}`;
 
-    return `  <url>
-    <loc>${siteConfig.url}/news/${escapeXml(article.slug)}</loc>
+    const isRecent =
+      article.publishedTime !== null &&
+      article.publishedTime <= now &&
+      now - article.publishedTime <= newsAgeLimit;
+
+    const newsMetadata = isRecent
+      ? `
     <news:news>
       <news:publication>
         <news:name>${escapeXml(siteConfig.name)}</news:name>
         <news:language>hi</news:language>
       </news:publication>
-      <news:publication_date>${publishedAt}</news:publication_date>
+      <news:publication_date>${new Date(
+        article.publishedTime!
+      ).toISOString()}</news:publication_date>
       <news:title>${escapeXml(article.title)}</news:title>
-    </news:news>
+    </news:news>`
+      : "";
+
+    return `  <url>
+    <loc>${escapeXml(articleUrl)}</loc>${newsMetadata}
   </url>`;
   })
   .join("\n")}
@@ -73,7 +90,7 @@ ${recentArticles
         "application/xml; charset=utf-8",
 
       "Cache-Control":
-        "public, s-maxage=300, stale-while-revalidate=600",
+        "public, s-maxage=60, stale-while-revalidate=60",
     },
   });
 }
