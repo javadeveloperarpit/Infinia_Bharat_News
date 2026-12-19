@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-10-21T12:10:23.750Z",
+  "updatedAt": "2026-12-19T05:31:17.228Z",
   "ads": [
     {
       "id": "fdqn8ijw6UBIADFKK4AK",
@@ -47,8 +47,8 @@
           "scale": 0.35
         }
       },
-      "active": false,
-      "updatedAt": "2026-09-04T03:36:01.930Z"
+      "active": true,
+      "updatedAt": "2026-12-19T05:31:11.112Z"
     }
   ]
 }
