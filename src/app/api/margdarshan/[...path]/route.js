@@ -66,7 +66,7 @@ async function feed(me,{db,stories}){
     actors=await db.getAll(...docs.map(d=>d.ref.collection("events").doc(me.id)));
   }
   const serverTime=Date.now();
-  return json({serverTime,stories:docs.map((d,i)=>show(d,!!actors[i]?.data()?.liked))
+  return json({serverTime,stories:docs.map((d,i)=>show(d, !!actors[i]?.data()?.liked, me?.role === "admin" || me?.role === "author"))
     .filter(s=>s.expires>serverTime)});
 }
 async function listReports(me,stories){

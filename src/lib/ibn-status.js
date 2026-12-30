@@ -122,9 +122,34 @@ export function delivery(s){
   check(s.path && expiresIn>0,410,"मीडिया उपलब्ध नहीं है।");
   return ik.helper.buildSrc({urlEndpoint,src:s.path,signed:true,expiresIn});
 }
-export function show(doc,liked=false){
-  const {owner,name,photo,topic,theme,mime,caption,source,created,expires,likes,comments,views}=doc.data();
-  return {id:doc.id,owner,name,photo,topic,theme,mime,caption,source,created,expires,likes,comments,views,liked};
+function statusThumb(s) {
+  if (!s.path || !s.mime) return "";
+  const expiresIn = Math.floor((s.expires - Date.now()) / 1000) - 1;
+  if (expiresIn < 1) return "";
+  try {
+    const { ik, urlEndpoint } = mediaStore();
+    const src = s.mime.startsWith("video/")
+      ? s.path + "/ik-thumbnail.jpg"
+      : s.path;
+    return ik.helper.buildSrc({
+      urlEndpoint, src, signed: true, expiresIn: Math.min(900, expiresIn),
+      transformation: [{ width: 360, height: 450 }]
+    });
+  } catch {
+    console.warn("Status thumbnail unavailable");
+    return "";
+  }
+}
+
+export function show(doc, liked = false, staff = false) {
+  const s = doc.data();
+  const {owner,topic,theme,mime,caption,source,created,expires,likes,comments,views}=s;
+  return {
+    id: doc.id, owner, topic, theme, mime, caption, source,
+    created, expires, likes, comments, views, liked,
+    name: staff ? s.name : topic,
+    thumb: statusThumb(s)
+  };
 }
 
 // Claim first. A late upload confirmation cannot publish a file after cleanup has claimed it.

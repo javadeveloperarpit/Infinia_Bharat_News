@@ -1,12 +1,18 @@
 import { useEffect, useRef } from "react";
 import { X, Quote, Play, Image as ImageIcon } from "lucide-react";
 
-export function Avatar({person}){
-  return <span className="mg-avatar">
-    {Array.from(person.name)[0]}
-    {person.photo && <img alt="" src={person.photo} referrerPolicy="no-referrer"
-      onError={e=>{e.currentTarget.hidden=true}}/>}
-  </span>;
+export function Avatar({person}) {
+  return (
+    <span className={"mg-avatar mg-" + person.theme}
+      aria-hidden="true" style={{color:"#fff"}}>
+      <Kind mime={person.mime}/>
+      {person.thumb && (
+        <img key={person.thumb} src={person.thumb} alt=""
+          loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={e=>{e.currentTarget.hidden=true}} />
+      )}
+    </span>
+  );
 }
 export function Kind({mime}){
   const Icon=!mime?Quote:mime.startsWith("video")?Play:ImageIcon;

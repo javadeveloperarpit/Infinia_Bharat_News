@@ -143,12 +143,12 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
       setPaused(v=>!v);
     }
   }
-  return <Dialog title={story.name+" का स्टेटस"} viewer onClose={()=>sheet?setSheet(""):close()}>
+  return <Dialog title={story.topic+" का स्टेटस"} viewer onClose={()=>sheet?setSheet(""):close()}>
     <div className="mg-stage">
       <div className="mg-progress"><i style={{width:progress*100+"%"}}/></div>
       <header className="mg-view-head">
         <Avatar person={story}/>
-        <div><b>{story.name}</b><small>{story.topic} · {elapsed(story.created,now)}</small></div>
+        <div><b>{story.topic}</b><small>{elapsed(story.created,now)}</small></div>
         {isVideo && <button className="mg-icon" aria-label={muted?"आवाज़ चालू करें":"म्यूट करें"}
           onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX/>:<Volume2/>}</button>}
         <button className="mg-icon" aria-label={paused?"चलाएँ":"रोकें"} onClick={()=>setPaused(p=>!p)}>
@@ -192,10 +192,10 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
         {sheet==="टिप्पणियाँ"?<Comments {...{story,me,session,patch,report}}/>:
           <div className="mg-share">
             {typeof navigator.share==="function" && <button onClick={async()=>{
-              try{await navigator.share({title:"मार्गदर्शन • "+story.name,url:link})}
+              try{await navigator.share({title:"मार्गदर्शन • "+story.topic,url:link})}
               catch(e){if(e.name!=="AbortError")await copy()}
             }}><Share2/> फोन से शेयर करें</button>}
-            <a href={"https://wa.me/?text="+encodeURIComponent("मार्गदर्शन • "+story.name+" "+link)}
+            <a href={"https://wa.me/?text="+encodeURIComponent("मार्गदर्शन • "+story.topic+" "+link)}
               target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <button onClick={copy}><Copy size={18}/> लिंक कॉपी करें</button>
             <small>लिंक स्टेटस की मूल अवधि तक ही खुलेगा।</small>

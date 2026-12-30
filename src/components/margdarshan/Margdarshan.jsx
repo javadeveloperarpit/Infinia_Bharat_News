@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { ArrowUpRight, Clock3, Heart, LogOut, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Heart, LogOut, MessageCircle, RefreshCw } from "lucide-react";
 import { commentsAuth } from "@/lib/firebase/firebase-comments";
-import { call, elapsed, forget, login, media, message, readSeen, topics, writeSeen } from "./client";
+import { call, elapsed, forget, login, message, readSeen, topics, writeSeen } from "./client";
 import { Avatar, Kind } from "./Pieces";
 import Viewer from "./Viewer";
 import "./status.css";
@@ -93,12 +93,12 @@ export default function Margdarshan({full=false}){
 
   const live=stories.filter(s=>s.expires>now);
   const visible=live.filter(s=>filter==="सभी" || s.topic===filter);
-  const authors=new Map();
-  for(const s of visible){
-    if(!authors.has(s.owner))authors.set(s.owner,[]);
-    authors.get(s.owner).unshift(s);
+  const categories = new Map();
+  for (const s of visible) {
+    if (!categories.has(s.topic)) categories.set(s.topic, []);
+    categories.get(s.topic).unshift(s);
   }
-  const ordered=Array.from(authors.values()).flat();
+  const ordered = Array.from(categories.values()).flat();
   const pos=ordered.findIndex(s=>s.id===current);
   const story=ordered[pos];
   const close=useCallback(()=>{
@@ -139,7 +139,6 @@ export default function Margdarshan({full=false}){
       <div className="mg-title">
         <div className="mg-mark" aria-hidden="true">म</div>
         <div>{full?<h1>मार्गदर्शन</h1>:<h2>मार्गदर्शन</h2>}
-          <small><Clock3 size={12}/> आज के स्टेटस · 24 घंटे</small>
         </div>
       </div>
       {full?<div className="mg-tools">
@@ -152,17 +151,23 @@ export default function Margdarshan({full=false}){
       {["सभी",...topics].map(t=>
         <button key={t} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}
     </div>}
-    {full && me && <small className="mg-user">{me.name} · पाठक खाता</small>}
     {full && error && <p role="alert">{error}</p>}
     {notice && <p role="status" className="mg-notice">{notice}</p>}
     <div className="mg-rings">
-      {Array.from(authors.values()).map(group=>{
-        const first=group.find(s=>!seen[s.id]);
-        const person=group[0];
-        return <button key={person.owner} className="mg-ring" title={person.name} onClick={()=>open((first||person).id)}>
-          <span className={"mg-outline"+(first?"":" mg-seen")}>
-            <Avatar person={person}/><i>{group.length}</i></span><span>{person.name}</span>
-        </button>;
+      {Array.from(categories.entries()).map(([topic,group])=>{
+        const first = group.find(s=>!seen[s.id]);
+        const latest = group[group.length-1];
+        return (
+          <button key={topic} className="mg-ring" title={topic}
+            aria-label={topic + " · " + group.length + " स्टेटस"}
+            onClick={()=>open((first || group[0]).id)}>
+            <span className={"mg-outline" + (first ? "" : " mg-seen")}>
+              <Avatar person={latest}/>
+              {group.length > 1 && <i>{group.length}</i>}
+            </span>
+            <span>{topic}</span>
+          </button>
+        );
       })}
     </div>
     {full && !visible.length && !error && <div className="mg-empty">
@@ -170,10 +175,11 @@ export default function Margdarshan({full=false}){
     </div>}
     {full && <div className="mg-grid">
       {visible.map(s=><button key={s.id} onClick={()=>open(s.id)} className={"mg-card mg-"+s.theme}>
-        {s.mime.startsWith("image/") && <img src={media(s.id)} loading="lazy" alt=""/>}
+        {s.thumb && <img key={s.thumb} src={s.thumb} loading="lazy" alt=""
+          decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>}
         <span className="mg-label"><Kind mime={s.mime}/>{s.topic}</span>
         <span className="mg-excerpt">{s.caption || (s.mime.startsWith("video/")?"वीडियो देखें":"फ़ोटो देखें")}</span>
-        <span className="mg-by"><Avatar person={s}/><span><b>{s.name}</b><small>{elapsed(s.created,now)}</small></span></span>
+        <span className="mg-by"><small>{elapsed(s.created,now)}</small></span>
         <span className="mg-count"><Heart size={14}/>{s.likes}<MessageCircle size={14}/>{s.comments}</span>
       </button>)}
     </div>}
