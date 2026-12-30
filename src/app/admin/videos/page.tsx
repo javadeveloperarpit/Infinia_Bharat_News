@@ -7,16 +7,38 @@ useState,
 
 import Link from "next/link";
 
-import Image from "next/image";
 
 import {
 getVideos,
 deleteVideo,
 } from "@/services/video.service";
 
-import {
-getYoutubeThumbnail,
-} from "@/utils/youtube";
+function AdminVideoCover({video}: {video: Record<string, any>}) {
+  const [index,setIndex]=useState(0);
+  const url=String(video.youtubeUrl || video.url || "");
+  let id=String(video.youtubeId || "");
+  try {
+    const u=new URL(url);
+    if (/(^|[.])youtu[.]be$/i.test(u.hostname)) id=u.pathname.split("/")[1] || id;
+    if (/(^|[.])youtube(-nocookie)?[.]com$/i.test(u.hostname)) {
+      const parts=u.pathname.split("/");
+      id=u.searchParams.get("v") || (["shorts","live","embed"].includes(parts[1]) ? parts[2] : "") || id;
+    }
+  } catch {}
+  const candidates = [
+    video.thumbnail,video.thumbnailUrl,video.cover,video.poster,
+    ...(/^[a-zA-Z0-9_-]{11}$/.test(id) ? [
+      "https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",
+      "https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"
+    ] : [])
+  ].filter((x): x is string => typeof x==="string" && /^(https:\/\/|\/(?!\/))/.test(x));
+  const src=Array.from(new Set(candidates))[index];
+  if(!src)return <span className="absolute inset-0 grid place-items-center text-xs text-zinc-600">कवर उपलब्ध नहीं है</span>;
+  return <img src={src} key={src} alt={video.title||"वीडियो कवर"} loading="lazy"
+    className="absolute inset-0 h-full w-full object-cover"
+    onError={()=>setIndex(i=>i+1)}
+    onLoad={e=>{if(src.startsWith("https://i.ytimg.com/") && e.currentTarget.naturalWidth<=120)setIndex(i=>i+1)}}/>;
+}
 
 export default function Videos() {
 
@@ -246,12 +268,6 @@ return (
         {videos.map(
           (video) => {
 
-            const thumbnail =
-              video.thumbnail ||
-              getYoutubeThumbnail(
-                video.youtubeUrl
-              );
-
 
             return (
 
@@ -285,40 +301,7 @@ return (
                   md:w-44
                 ">
 
-                  {thumbnail ? (
-
-                    <Image
-                      src={thumbnail}
-                      alt={
-                        video.title ||
-                        "Video thumbnail"
-                      }
-                      fill
-                      sizes="
-                        (max-width: 768px) 100vw,
-                        176px
-                      "
-                      className="
-                        object-cover
-                      "
-                    />
-
-                  ) : (
-
-                    <div className="
-                      flex
-                      h-full
-                      items-center
-                      justify-center
-                      text-xs
-                      text-zinc-400
-                    ">
-
-                      No Thumbnail
-
-                    </div>
-
-                  )}
+                  <AdminVideoCover video={video} />
 
                 </div>
 

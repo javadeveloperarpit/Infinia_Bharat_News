@@ -77,8 +77,9 @@ function Dashboard(){
   useEffect(()=>{
     void refresh();
     function visible(){if(!document.hidden){setNow(Date.now()+offset.current);void refresh()}}
+    const timer=setInterval(()=>{if(!document.hidden)void refresh()},600000);
     document.addEventListener("visibilitychange",visible);
-    return ()=>{seq.current++;document.removeEventListener("visibilitychange",visible)};
+    return ()=>{seq.current++;clearInterval(timer);document.removeEventListener("visibilitychange",visible)};
   },[refresh]);
   useEffect(()=>{
     if(!stories.length)return;
@@ -155,7 +156,15 @@ function Dashboard(){
           <p>“नया स्टेटस” चुनें। प्रकाशित करते ही यह होमपेज और मार्गदर्शन में दिखाई देगा।</p>
         </div>}
         {visible.map(s=><article className="sm-entry" key={s.id}>
-          <button className={"sm-preview mg-"+s.theme} aria-label="प्रीव्यू" onClick={()=>open(s.id)}><Kind mime={s.mime}/></button>
+          <button className={"sm-preview mg-"+s.theme} aria-label="प्रीव्यू" onClick={()=>open(s.id)}><Kind mime={s.mime}/>
+            {s.mime && <img key={s.thumb||s.id} alt="" src={s.thumb || "/status/"+s.id+"/cover"}
+              loading="lazy" decoding="async" referrerPolicy="no-referrer"
+              onError={e=>{
+                const img=e.currentTarget;
+                if(s.thumb && !img.dataset.retry){img.dataset.retry="1";img.src="/status/"+s.id+"/cover"}
+                else img.hidden=true;
+              }}/>}
+          </button>
           <div className="sm-info">
             <small>{s.name} · {s.topic} · {s.mime.startsWith("video/")?"वीडियो":s.mime?"फोटो":"विचार"}</small>
             <button onClick={()=>open(s.id)}>{s.caption || s.source || "स्टेटस देखें"}</button>

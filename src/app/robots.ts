@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
     },
 
     sitemap: [
+  `${siteConfig.url}/bhakti-sitemap.xml`,
   `${siteConfig.url}/sitemap.xml`,
   `${siteConfig.url}/news-sitemap.xml`,
 ],

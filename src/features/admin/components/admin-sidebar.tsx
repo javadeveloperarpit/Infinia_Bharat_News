@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 const menu = [
+  {name: "भजन संग्रह", href: "/admin/bhajans", icon: Sparkles},
 
   {
     name: "Dashboard",

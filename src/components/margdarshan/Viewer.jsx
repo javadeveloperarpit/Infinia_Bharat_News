@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft,ChevronRight, Copy, Eye, Flag, Heart, MessageCircle, Pause, Play,
   RotateCcw, Send, Share2, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { call, elapsed, media, message } from "./client";
+import {siteConfig} from "@/config/site";
+import {statusTitle} from "@/lib/bhakti";
 import { Avatar, Dialog, QuoteCard } from "./Pieces";
 
 function Comments({story,me,session,patch,report}){
@@ -61,8 +63,8 @@ function Comments({story,me,session,patch,report}){
   </>;
 }
 
-export default function Viewer({story,now,me,session,patch,close,move,hasPrev,hasNext,removed,initialComments=false}){
-  const [sheet,setSheet]=useState(initialComments?"टिप्पणियाँ":""),[paused,setPaused]=useState(false);
+export default function Viewer({story,now,me,session,patch,close,move,hasPrev,hasNext,removed,initialComments=false,inline=false}){
+  const [sheet,setSheet]=useState(initialComments?"टिप्पणियाँ":""),[paused,setPaused]=useState(inline && story.mime.startsWith("video/"));
   const [held,setHeld]=useState(false),[muted,setMuted]=useState(false);
   const [progress,setProgress]=useState(0),[fault,setFault]=useState(false);
   const [ready,setReady]=useState(!story.mime),[busy,setBusy]=useState(false);
@@ -71,22 +73,25 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
   const isVideo=story.mime.startsWith("video/");
   const stop=paused || held || Boolean(sheet) || busy || fault;
   const path="/stories/"+story.id;
-  const link=typeof window==="undefined"?"":window.location.origin+"/status?s="+story.id;
+  const page="/status/"+story.id;
+  const link=siteConfig.url+page;
+  const shareTitle=statusTitle(story);
+  const src=inline?page+"/media":media(story.id);
   const own=Boolean(removed && me && (me.id===story.owner || me.role==="admin"));
   const duration=Math.max(8000,story.caption.length*90);
   useEffect(()=>{next.current=()=>move(1)},[move]);
   useEffect(()=>{
     function keys(e){
-      if(sheet || busy)return;
+      if(sheet || busy || inline)return;
       if(e.key==="ArrowLeft" && hasPrev)move(-1);
       if(e.key==="ArrowRight")move(1);
       if(e.code==="Space" && e.target.tagName!=="BUTTON"){e.preventDefault();setPaused(v=>!v)}
     }
-    function hidden(){if(document.hidden)setPaused(true)}
+    function hidden(){if(document.hidden && (!inline || isVideo))setPaused(true)}
     document.addEventListener("keydown",keys);
     document.addEventListener("visibilitychange",hidden);
     return ()=>{document.removeEventListener("keydown",keys);document.removeEventListener("visibilitychange",hidden)};
-  },[move,hasPrev,sheet,busy]);
+  },[move,hasPrev,sheet,busy,inline]);
   useEffect(()=>{
     if(isVideo){
       const v=video.current;
@@ -94,7 +99,7 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
       else v?.play().catch(e=>{if(e.name!=="AbortError")setPaused(true)});
       return;
     }
-    if(stop || !ready)return;
+    if(inline || stop || !ready)return;
     let last=performance.now();
     const timer=setInterval(()=>{
       const t=performance.now();passed.current+=t-last;last=t;
@@ -102,7 +107,7 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
       if(passed.current>=duration){clearInterval(timer);next.current?.()}
     },80);
     return ()=>clearInterval(timer);
-  },[stop,ready,isVideo,duration]);
+  },[stop,ready,isVideo,duration,inline]);
   useEffect(()=>{
     if(!note)return;
     const t=setTimeout(()=>setNote(""),3500);return ()=>clearTimeout(t);
@@ -133,6 +138,12 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
     try{await navigator.clipboard.writeText(link);setNote("लिंक कॉपी हुआ।")}
     catch{window.prompt("लिंक कॉपी करें",link)}
   }
+  function toggle(){
+    if(paused && isVideo && !sheet && !fault && !busy){
+      video.current?.play().catch(e=>{if(e.name!=="AbortError")setPaused(true)});
+    }
+    setPaused(v=>!v);
+  }
   function release(e){
     const from=start.current; start.current=null;setHeld(false);
     if(!from)return;
@@ -140,19 +151,18 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
     if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)){
       if(dx<0 || hasPrev)move(dx<0?1:-1);
     } else if(Math.abs(dx)<12 && Math.abs(dy)<12 && performance.now()-from.time<300){
-      setPaused(v=>!v);
+      if(!inline || isVideo)toggle();
     }
   }
-  return <Dialog title={story.topic+" का स्टेटस"} viewer onClose={()=>sheet?setSheet(""):close()}>
-    <div className="mg-stage">
+  const stage=<div className="mg-stage">
       <div className="mg-progress"><i style={{width:progress*100+"%"}}/></div>
       <header className="mg-view-head">
         <Avatar person={story}/>
         <div><b>{story.topic}</b><small>{elapsed(story.created,now)}</small></div>
         {isVideo && <button className="mg-icon" aria-label={muted?"आवाज़ चालू करें":"म्यूट करें"}
           onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX/>:<Volume2/>}</button>}
-        <button className="mg-icon" aria-label={paused?"चलाएँ":"रोकें"} onClick={()=>setPaused(p=>!p)}>
-          {paused?<Play/>:<Pause/>}</button>
+        {(!inline || isVideo) && <button className="mg-icon" aria-label={paused?"चलाएँ":"रोकें"} onClick={toggle}>
+          {paused?<Play/>:<Pause/>}</button>}
         <button className="mg-icon" aria-label="बंद करें" onClick={close}><X/></button>
       </header>
       <div className="mg-screen">
@@ -162,15 +172,15 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
           start.current={x:e.clientX,y:e.clientY,time:performance.now()};setHeld(true);
         }} onPointerUp={release} onPointerCancel={()=>{start.current=null;setHeld(false)}}>
           {fault?<div className="mg-fault">मीडिया नहीं खुला।<button onClick={()=>{setFault(false);setPaused(false);setReady(false)}}><RotateCcw size={15}/> फिर चलाएँ</button></div>:
-           isVideo?<video ref={video} src={media(story.id)} muted={muted} playsInline autoPlay={!stop}
+           isVideo?<video ref={video} src={src} poster={inline?page+"/cover":story.thumb} preload={inline?"metadata":"auto"} muted={muted} playsInline autoPlay={!stop}
              onLoadedData={()=>setReady(true)} onError={()=>setFault(true)}
              onTimeUpdate={e=>{const v=e.currentTarget;if(v.duration)setProgress(v.currentTime/v.duration)}}
-             onEnded={()=>move(1)}/>:
-           story.mime?<img src={media(story.id)} draggable={false} alt={story.caption||"लेखक की तस्वीर"}
+             onEnded={()=>inline?setPaused(true):move(1)}/>:
+           story.mime?<img src={src} draggable={false} alt={story.caption || story.topic+" की तस्वीर"}
              onLoad={()=>setReady(true)} onError={()=>setFault(true)}/>:
            <QuoteCard {...story}/>}
-          {!ready && !fault && <span className="mg-load">लोड हो रहा है…</span>}
-          {paused && !fault && !sheet && <span className="mg-play"><Play fill="currentColor"/></span>}
+          {!ready && !paused && !fault && <span className="mg-load">लोड हो रहा है…</span>}
+          {paused && (!inline||isVideo) && !fault && !sheet && <span className="mg-play"><Play fill="currentColor"/></span>}
         </div>
         {hasPrev && <button className="mg-skip mg-back" aria-label="पिछला" onClick={()=>move(-1)}><ChevronLeft/></button>}
         {hasNext && <button className="mg-skip mg-fwd" aria-label="अगला" onClick={()=>move(1)}><ChevronRight/></button>}
@@ -192,16 +202,17 @@ export default function Viewer({story,now,me,session,patch,close,move,hasPrev,ha
         {sheet==="टिप्पणियाँ"?<Comments {...{story,me,session,patch,report}}/>:
           <div className="mg-share">
             {typeof navigator.share==="function" && <button onClick={async()=>{
-              try{await navigator.share({title:"मार्गदर्शन • "+story.topic,url:link})}
+              try{await navigator.share({title:shareTitle,text:shareTitle,url:link})}
               catch(e){if(e.name!=="AbortError")await copy()}
             }}><Share2/> फोन से शेयर करें</button>}
-            <a href={"https://wa.me/?text="+encodeURIComponent("मार्गदर्शन • "+story.topic+" "+link)}
+            <a href={"https://wa.me/?text="+encodeURIComponent(shareTitle+"\n"+link)}
               target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <button onClick={copy}><Copy size={18}/> लिंक कॉपी करें</button>
             <small>लिंक स्टेटस की मूल अवधि तक ही खुलेगा।</small>
           </div>}
       </div>}
       {note && <div className="mg-toast" role="status">{note}</div>}
-    </div>
-  </Dialog>;
+    </div>;
+  return inline?<div className="ib-standalone">{stage}</div>:
+    <Dialog title={story.topic+" का स्टेटस"} viewer onClose={()=>sheet?setSheet(""):close()}>{stage}</Dialog>;
 }

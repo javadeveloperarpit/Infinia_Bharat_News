@@ -1,0 +1,134 @@
+/* Only inside the devotional area. No global styles. */
+.ib-bhakti{
+  --ib-cream:#fff4db;--ib-muted:#dfc6c0;--ib-gold:#ffdb90;--ib-stroke:#ffd49a32;
+  --ib-art:url("/bhakti-ghat.webp");--ib-pad:clamp(18px,3.6vw,44px);
+  margin:20px auto 30px;padding:0;position:relative;isolation:isolate;
+  font:16px/1.55 "Noto Sans Devanagari","Nirmala UI",system-ui,sans-serif;
+  background:#201022;color:var(--ib-cream);border:1px solid #582637;
+  border-radius:24px;overflow:hidden;box-shadow:0 12px 32px #42142220;
+}
+.mg-root.ib-bhakti{border:1px solid #582637;padding:0;color:var(--ib-cream)}
+.ib-bhakti :where(a){text-decoration:none;color:inherit}
+.ib-bhakti :is(a,button,input):focus-visible{outline:3px solid #f3bb54;outline-offset:3px}
+.ib-bhakti :where(button){cursor:pointer}
+.ib-bhakti :is(.ib-hero,.ib-banner){
+  position:relative;padding:clamp(23px,3vw,36px) var(--ib-pad) 26px;
+  background:linear-gradient(0deg,#201022 0%,#18081880 13%,transparent 46%),
+    linear-gradient(90deg,#17091f76,transparent 75%),var(--ib-art) right 54% / cover no-repeat;
+}
+.ib-bhakti .ib-hero{min-height:260px;display:grid;align-content:center;justify-items:start}
+.ib-bhakti :is(.ib-copy,.ib-hero,.ib-detail) :is(h1,h2){
+  margin:7px 0 10px;color:var(--ib-cream);font-weight:800;line-height:1.35;
+  font-size:clamp(30px,3vw,44px);text-shadow:0 3px 20px #1b0618a1;overflow-wrap:anywhere;
+}
+.ib-bhakti .ib-kicker{display:flex;align-items:center;gap:8px;color:var(--ib-gold);font-size:15px;font-weight:650}
+.ib-bhakti .ib-kicker i{width:90px;height:1px;background:linear-gradient(90deg,#eeb967a8,transparent)}
+.ib-bhakti .ib-copy{position:relative;z-index:1;max-width:680px}
+.ib-bhakti .ib-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.ib-bhakti .ib-tools :is(a,button){
+  display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:40px;
+  padding:8px 15px;border:1px solid #ffdcac66;border-radius:30px;background:#23102690;
+  color:#fff3df;font-size:14px;font-weight:700;transition:transform .2s,background-color .2s;
+}
+.ib-bhakti .ib-tools :first-child:is(a,button){
+  border-color:#ffda92;color:#361326;background:linear-gradient(108deg,#ffe5a4,#ffb764);
+  box-shadow:0 4px 14px #ff831322
+}
+.ib-bhakti .ib-tools :is(a,button):hover{transform:translateY(-2px)}
+.ib-bhakti .mg-rings{gap:15px;padding:22px 4px 4px;margin-left:-4px;scrollbar-width:thin;scrollbar-color:#ab6c50 transparent}
+.ib-bhakti .mg-rings:empty{display:none}
+.ib-bhakti .mg-ring{width:84px;color:#fff2d8;gap:8px;font-size:15px;text-shadow:0 2px 6px #160819}
+.ib-bhakti .mg-ring span:last-child{font-weight:700}
+.ib-bhakti .mg-outline{width:75px;height:75px;padding:3px;
+  background:conic-gradient(from 20deg,#ffe39c,#e18238,#ffebac,#ffe2a6,#ec8b44,#ffecad);
+  box-shadow:0 0 0 1px #ffcc741c,0 5px 15px #0402095c;transition:transform .25s}
+.ib-bhakti .mg-ring:hover .mg-outline{transform:translateY(-3px)}
+.ib-bhakti .mg-outline.mg-seen{background:#a3929d}
+.ib-bhakti .mg-outline .mg-avatar{border:3px solid #321527}
+.ib-bhakti .mg-outline i{background:#fedc98;color:#4c1824;border-color:#301221;text-shadow:none}
+.ib-bhakti .mg-grid{margin:0;padding:10px var(--ib-pad) 25px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.ib-bhakti .mg-card{color:#fff;box-shadow:0 0 0 1px var(--ib-stroke)}
+.ib-bhakti .mg-card img[hidden]{display:none}
+.ib-bhakti .mg-card:after{background:linear-gradient(180deg,#1d091833,transparent 17%,#18091494 56%,#170619f2)}
+.ib-bhakti .mg-topics{padding:8px var(--ib-pad) 14px}
+.ib-bhakti .mg-empty,.ib-bhakti .mg-notice,.ib-bhakti .ib-empty{color:var(--ib-muted);margin:0;padding:22px var(--ib-pad);border:0;background:none}
+.ib-bhakti .ib-banner [role=alert]{color:#ffc09d;margin-top:10px}
+.ib-bhakti :is(.mg-topics button,.ib-filters button){background:#ffffff0a;border:1px solid var(--ib-stroke);border-radius:28px;white-space:nowrap;font-size:14px;color:#ffedd3;padding:7px 15px}
+.ib-bhakti :is(.mg-topics,.ib-filters) button[aria-pressed=true]{color:#ffdf9f;background:#7d413559;border-color:#e19e6499}
+.ib-bhakti .ib-shelf{padding:19px var(--ib-pad) 24px;background:linear-gradient(140deg,#2a152a,#1a0d20);border-top:1px solid var(--ib-stroke)}
+.ib-bhakti .ib-row,.ib-bhakti .ib-row :is(h2,a){display:flex;align-items:center;gap:8px}
+.ib-bhakti .ib-row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ib-bhakti .ib-row h2{font-size:21px;font-weight:750;margin:0;color:var(--ib-cream)}
+.ib-bhakti .ib-row :is(a,svg){color:var(--ib-gold)}
+.ib-bhakti .ib-row a{font-size:14px;font-weight:650}
+.ib-bhakti .ib-strip{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(196px,22%,264px);gap:16px;
+  overflow-x:auto;scroll-snap-type:x proximity;padding:16px 2px 7px;scrollbar-width:thin;scrollbar-color:#785368 transparent}
+.ib-bhakti .ib-tile{min-width:0;display:block;scroll-snap-align:start;color:#fff6e9;text-decoration:none}
+.ib-bhakti .ib-cover{aspect-ratio:16/9;position:relative;border-radius:15px;background:#492032;isolation:isolate;overflow:hidden;border:1px solid var(--ib-stroke)}
+.ib-bhakti .ib-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#17091450,transparent 48%,#13071184);pointer-events:none}
+.ib-bhakti .ib-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.ib-bhakti .ib-tile:hover img{transform:scale(1.045)}
+.ib-bhakti .ib-cover :is(span,i){display:flex;align-items:center;gap:5px;position:absolute;z-index:1;line-height:1.1}
+.ib-bhakti .ib-cover span{left:10px;top:10px;font-size:12px;background:#140e1cc2;border:1px solid #ffffff26;padding:5px 9px;border-radius:16px}
+.ib-bhakti .ib-cover i{right:11px;bottom:10px;width:34px;height:34px;justify-content:center;border-radius:50%;color:#391525;background:#ffe5ae}
+.ib-bhakti .ib-caption{padding:10px 3px 0;overflow-wrap:anywhere}
+.ib-bhakti .ib-caption b,.ib-bhakti .ib-next b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
+.ib-bhakti .ib-caption small,.ib-bhakti .ib-next small{display:block;color:var(--ib-muted);font-size:13px;margin-top:2px}
+.ib-bhakti .ib-filters,.ib-bhakti .ib-filters>div,.ib-bhakti .ib-filters label{display:flex;align-items:center;gap:8px}
+.ib-bhakti .ib-filters{padding:8px var(--ib-pad);flex-wrap:wrap;justify-content:space-between;gap:14px}
+.ib-bhakti .ib-filters>div{overflow-x:auto;max-width:100%;padding-block:4px}
+.ib-bhakti .ib-filters label{border:1px solid var(--ib-stroke);border-radius:12px;padding:10px 14px;min-width:0}
+.ib-bhakti .ib-filters input{border:0;line-height:1.6;font-family:inherit;font-size:16px;color:var(--ib-cream);background:none;min-width:0;width:100%}
+.ib-bhakti .ib-filters input::placeholder{color:var(--ib-muted)}
+.ib-bhakti .ib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 18px;padding:18px var(--ib-pad) 25px}
+.ib-bhakti.ib-archive>.ib-row,.ib-bhakti .ib-crumb{padding:18px var(--ib-pad);color:var(--ib-gold);font-size:14px}
+.ib-bhakti .ib-crumb a{margin-inline:3px}
+.ib-bhakti .ib-player,.ib-bhakti.ib-single{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);
+  gap:clamp(20px,4vw,52px);align-items:center;padding:20px var(--ib-pad) 34px;
+  background:linear-gradient(90deg,#1a0b20ef,#240e27ce),var(--ib-art) center / cover}
+.ib-bhakti .ib-media{border-radius:16px;overflow:hidden;border:1px solid var(--ib-stroke);min-width:0;background:#100915}
+.ib-bhakti .ib-media :is(video,img,audio){display:block;width:100%}
+.ib-bhakti .ib-media video{max-height:72svh;aspect-ratio:16/9;object-fit:contain;background:black}
+.ib-bhakti .ib-media img{aspect-ratio:16/9;object-fit:cover}
+.ib-bhakti .ib-media audio{margin:15px auto;width:94%;color-scheme:dark}
+.ib-bhakti .ib-detail{overflow-wrap:anywhere;min-width:0}
+.ib-bhakti .ib-detail h1,.ib-bhakti.ib-single h1{font-size:clamp(24px,2.5vw,34px)}
+.ib-bhakti .ib-detail p,.ib-bhakti .ib-hero p{margin:8px 0;color:var(--ib-muted);white-space:pre-wrap}
+.ib-bhakti .ib-detail .ib-credit{font-weight:650;color:var(--ib-gold)}
+.ib-bhakti .ib-next{margin-top:25px;border-top:1px solid var(--ib-stroke);padding-top:16px;display:flex;align-items:center;gap:12px}
+.ib-bhakti .ib-next svg{flex-shrink:0;color:var(--ib-gold)}
+.ib-bhakti.ib-single{grid-template-columns:minmax(0,1fr) minmax(300px,420px);padding-block:28px}
+.ib-bhakti .ib-standalone{isolation:isolate;position:relative;border:1px solid var(--ib-stroke);border-radius:20px;overflow:hidden;background:#100d11;color:white;min-width:0}
+.ib-bhakti .ib-standalone .mg-stage{height:clamp(460px,76svh,725px)}
+.ib-bhakti .ib-standalone .mg-screen{min-height:110px}
+.ib-bhakti .ib-standalone .mg-touch video{object-fit:contain}
+.ib-bhakti .ib-standalone .mg-sheet{color:#281d20}
+.ib-bhakti.ib-empty{padding:42px;text-align:center}
+@media(max-width:780px){
+  .ib-bhakti .ib-player,.ib-bhakti.ib-single{grid-template-columns:1fr;gap:20px;padding:14px var(--ib-pad) 22px}
+  .ib-bhakti .ib-standalone{width:min(100%,435px);margin:auto}
+  .ib-bhakti .ib-standalone .mg-stage{height:clamp(410px,70svh,665px)}
+  .ib-bhakti .ib-strip{grid-auto-columns:clamp(178px,50%,225px)}
+  .ib-bhakti :is(.ib-hero,.ib-banner){background-position:center,center,73% center}
+}
+@media(max-width:560px){
+  .ib-bhakti{--ib-pad:15px;border-radius:18px;margin-block:13px 24px}
+  .ib-bhakti :is(.ib-hero,.ib-banner){background-image:linear-gradient(0deg,#201022 0%,#17091e66 50%,#17091e11),linear-gradient(90deg,#190d24cc,transparent 97%),var(--ib-art);padding:20px var(--ib-pad) 15px}
+  .ib-bhakti .ib-hero{min-height:225px}
+  .ib-bhakti .ib-filters label{width:100%}
+  .ib-bhakti :is(.ib-hero,.ib-copy) :is(h1,h2){font-size:26px}
+  .ib-bhakti .ib-hero p{max-width:250px;font-size:14px}
+  .ib-bhakti .ib-tools :is(a,button){padding:7px 11px;font-size:13px;min-height:37px}
+  .ib-bhakti .mg-grid,.ib-bhakti .ib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 10px}
+  .ib-bhakti .ib-grid .ib-cover i{width:25px;height:25px;right:6px;bottom:6px}
+  .ib-bhakti .ib-grid .ib-cover span{left:5px;top:5px;padding:4px 7px;font-size:11px}
+  .ib-bhakti .ib-caption{font-size:14px}
+  .ib-bhakti .mg-ring{font-size:14px;width:68px}
+  .ib-bhakti .mg-rings{gap:9px}
+  .ib-bhakti .mg-outline{width:62px;height:62px}
+  .ib-bhakti .ib-row h2{font-size:17px}.ib-bhakti .ib-row a{font-size:12px}
+  .ib-bhakti .ib-standalone .mg-actions{gap:4px;padding-inline:6px}
+  .ib-bhakti .ib-standalone .mg-actions button{padding-inline:2px;font-size:12px}
+  .ib-bhakti .mg-card{padding:10px;min-height:210px}
+}
+@media(prefers-reduced-motion:reduce){.ib-bhakti *{transition:none!important}}

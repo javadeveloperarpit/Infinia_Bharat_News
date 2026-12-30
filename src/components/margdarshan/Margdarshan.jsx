@@ -2,18 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { ArrowUpRight, Heart, LogOut, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Headphones, Flower2, Heart, LogOut, MessageCircle, RefreshCw } from "lucide-react";
 import { commentsAuth } from "@/lib/firebase/firebase-comments";
 import { call, elapsed, forget, login, message, readSeen, topics, writeSeen } from "./client";
 import { Avatar, Kind } from "./Pieces";
 import Viewer from "./Viewer";
 import "./status.css";
+import {sectionName,statusTitle} from "@/lib/bhakti";
+import {Shelf} from "@/components/bhakti/Collection";
+import "@/components/bhakti/bhakti.css";
 
-export default function Margdarshan({full=false}){
-  const [stories,setStories]=useState([]),[me,setMe]=useState(null);
+export default function Margdarshan({full=false,detailId="",initialStories=[],serverNow=0,initialTracks}){
+  const [stories,setStories]=useState(initialStories),[me,setMe]=useState(null);
   const [filter,setFilter]=useState("सभी"),[seen,setSeen]=useState({});
-  const [now,setNow]=useState(0),[loading,setLoading]=useState(true);
-  const [current,setCurrent]=useState("");
+  const [now,setNow]=useState(serverNow),[loading,setLoading]=useState(!serverNow);
+  const [current,setCurrent]=useState(detailId);
   const [notice,setNotice]=useState(""),[error,setError]=useState("");
   const offset=useRef(0),sequence=useRef(0),linked=useRef(false);
   const clock=useCallback(()=>Date.now()+offset.current,[]);
@@ -46,7 +49,7 @@ export default function Margdarshan({full=false}){
       setNow(ended+offset.current);setStories(result.stories);setError(authIssue);
       setSeen(readSeen());
       let id;
-      if(full && !linked.current){
+      if(full && !detailId && !linked.current){
         linked.current=true;
         id=new URLSearchParams(window.location.search).get("s");
       }
@@ -56,7 +59,7 @@ export default function Margdarshan({full=false}){
       }
     } catch(e){if(n===sequence.current)setError(message(e))}
     finally{if(n===sequence.current)setLoading(false)}
-  },[full]);
+  },[full,detailId]);
 
   useEffect(()=>{
     const off=onAuthStateChanged(commentsAuth,()=>{forget();void refresh()});
@@ -102,13 +105,14 @@ export default function Margdarshan({full=false}){
   const pos=ordered.findIndex(s=>s.id===current);
   const story=ordered[pos];
   const close=useCallback(()=>{
+    if(detailId){window.location.assign("/status");return}
     setCurrent("");
     if(full && new URLSearchParams(window.location.search).has("s")){
       const url=new URL(window.location.href);
       url.searchParams.delete("s");
       history.replaceState(history.state,"",url.toString());
     }
-  },[full]);
+  },[full,detailId]);
   useEffect(()=>{
     if(!current || !story)return;
     setSeen(writeSeen(current,story.expires,clock()));
@@ -118,14 +122,15 @@ export default function Margdarshan({full=false}){
     }
   },[current,story?.expires,story?.owner,me?.id,clock,patch]);
   useEffect(()=>{
-    if(current && pos===-1){
+    if(!detailId && current && pos===-1){
       close();setNotice("यह स्टेटस अब उपलब्ध नहीं है।");
     }
-  },[current,pos,close]);
+  },[current,pos,close,detailId]);
   const open=id=>{
     setNow(clock());setNotice("");setCurrent(id);
   };
   function move(step){
+    if(detailId){if(ordered[pos+step])window.location.assign("/status/"+ordered[pos+step].id);return}
     if(ordered[pos+step])open(ordered[pos+step].id);
     else if(step>0)close();
   }
@@ -133,24 +138,36 @@ export default function Margdarshan({full=false}){
     try{await signOut(commentsAuth);setFilter("सभी");close()}
     catch(e){setError(message(e))}
   }
-  if(!full && !live.length)return null;
-  return <section className={"mg-root"+(full?" mg-page":" container-news")} aria-label="मार्गदर्शन">
-    <div className="mg-top">
-      <div className="mg-title">
-        <div className="mg-mark" aria-hidden="true">म</div>
-        <div>{full?<h1>मार्गदर्शन</h1>:<h2>मार्गदर्शन</h2>}
+  if(detailId){
+    if(!story)return <section className="ib-bhakti ib-empty">
+      <h1>यह स्टेटस अब उपलब्ध नहीं है।</h1><a href="/status">और विचार देखें</a>
+    </section>;
+    return <section className="mg-root ib-bhakti ib-single">
+      <div className="ib-copy">
+        <a className="ib-kicker" href="/status"><Flower2 size={17}/> {sectionName}</a>
+        <h1>{statusTitle(story)}</h1>
+        {story.source && <p>{story.source}</p>}
+        <div className="ib-tools"><a href="/bhajans"><Headphones size={16}/> भजन सुनें</a>
+          <a href="/status">सभी विचार</a></div>
+      </div>
+      <Viewer inline key={story.id} {...{story,now,me,session,patch,close,move}}
+        hasPrev={pos>0} hasNext={pos<ordered.length-1}/>
+    </section>;
+  }
+  const Heading=full?"h1":"h2";
+  return <div className={full?"":"container-news"}>
+    <section className="mg-root ib-bhakti" aria-label={sectionName}>
+    <div className="ib-banner">
+      <div className="ib-copy">
+        <div className="ib-kicker"><Flower2 size={17}/> आस्था <i/></div>
+        <Heading>{sectionName}</Heading>
+        <div className="ib-tools">
+          <a href="/bhajans"><Headphones size={17}/> भजन सुनें</a>
+          {!full?<a href="/status">सभी विचार <ArrowUpRight size={15}/></a>:
+            <button onClick={()=>refresh()} aria-label="रीफ़्रेश"><RefreshCw size={16}/></button>}
+          {full && me && <button onClick={logout} aria-label="लॉग आउट"><LogOut size={16}/></button>}
         </div>
       </div>
-      {full?<div className="mg-tools">
-        <button className="mg-icon" title="रीफ़्रेश" aria-label="रीफ़्रेश" onClick={()=>refresh()}><RefreshCw size={17}/></button>
-        {me &&
-          <button className="mg-icon" onClick={logout} title="लॉग आउट" aria-label="लॉग आउट"><LogOut size={17}/></button>}
-      </div>:<a href="/status" className="mg-link">सभी देखें <ArrowUpRight size={15}/></a>}
-    </div>
-    {full && <div className="mg-topics">
-      {["सभी",...topics].map(t=>
-        <button key={t} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}
-    </div>}
     {full && error && <p role="alert">{error}</p>}
     {notice && <p role="status" className="mg-notice">{notice}</p>}
     <div className="mg-rings">
@@ -170,21 +187,31 @@ export default function Margdarshan({full=false}){
         );
       })}
     </div>
+    </div>
+    {!full && <Shelf initial={initialTracks} skipFetch={!!initialTracks}/>}
+    {full && <div className="mg-topics">
+      {["सभी",...topics].map(t=>
+        <button key={t} aria-pressed={filter===t} onClick={()=>setFilter(t)}>{t}</button>)}
+    </div>}
     {full && !visible.length && !error && <div className="mg-empty">
       {loading?"स्टेटस लोड हो रहे हैं…":filter==="सभी"?"अभी कोई स्टेटस नहीं है।":"इस विषय पर अभी कोई स्टेटस नहीं है।"}
     </div>}
     {full && <div className="mg-grid">
-      {visible.map(s=><button key={s.id} onClick={()=>open(s.id)} className={"mg-card mg-"+s.theme}>
+      {visible.map(s=><a href={"/status/"+s.id} key={s.id} onClick={e=>{
+        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+        e.preventDefault();open(s.id);
+      }} className={"mg-card mg-"+s.theme}>
         {s.thumb && <img key={s.thumb} src={s.thumb} loading="lazy" alt=""
           decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>}
         <span className="mg-label"><Kind mime={s.mime}/>{s.topic}</span>
         <span className="mg-excerpt">{s.caption || (s.mime.startsWith("video/")?"वीडियो देखें":"फ़ोटो देखें")}</span>
         <span className="mg-by"><small>{elapsed(s.created,now)}</small></span>
         <span className="mg-count"><Heart size={14}/>{s.likes}<MessageCircle size={14}/>{s.comments}</span>
-      </button>)}
+      </a>)}
     </div>}
+    {full && <Shelf initial={initialTracks} skipFetch={!!initialTracks}/>}
     {story && <Viewer key={story.id} {...{story,now,me,session,patch,close,move}}
       hasPrev={pos>0} hasNext={pos<ordered.length-1}
       />}
-  </section>;
+  </section></div>;
 }

@@ -151,7 +151,6 @@ export function show(doc, liked = false, staff = false) {
     thumb: statusThumb(s)
   };
 }
-
 // Claim first. A late upload confirmation cannot publish a file after cleanup has claimed it.
 export async function purge(db,ref){
   const s = await db.runTransaction(async tx=>{

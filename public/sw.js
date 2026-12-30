@@ -76,6 +76,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
+  if (url.origin === self.location.origin &&
+      (/^\/(status|bhajans)(\/|$)/.test(url.pathname) ||
+       url.pathname === "/bhakti-sitemap.xml")) return;
 
   // Same origin only
   if (

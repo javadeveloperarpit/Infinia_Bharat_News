@@ -1,0 +1,18 @@
+.ib-manage{max-width:1150px;margin:auto;color:#30212b;line-height:1.6;scroll-margin-top:90px}
+.ib-manage h1{font-size:26px;font-weight:800}.ib-manage h2{font-size:20px;font-weight:700}
+.ib-manage p{font-size:14px;margin-block:10px;overflow-wrap:anywhere}.ib-manage small{font-size:13px;color:#736977;display:block}
+.ib-manage a,.ib-manage button,.ib-manage .ibm-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.ib-manage button,.ib-manage a{justify-content:center;font-size:14px;font-weight:650;color:#801f3d}
+.ib-manage button{border:1px solid #e4dade;border-radius:10px;padding:9px 14px;background:#fff;cursor:pointer}
+.ib-manage form{background:white;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-block:20px 32px;border:1px solid #e5dee0;border-radius:18px;padding:22px}
+.ib-manage fieldset{border:0;padding:0;margin:0}.ib-manage fieldset,.ib-manage label{min-width:0;display:grid;gap:10px}.ib-manage label{font-weight:600;gap:5px;font-size:14px}
+.ib-manage :is(input,textarea,select){width:100%;min-width:0;border:1px solid #d7ccd1;border-radius:8px;padding:9px 12px;font-size:16px;font-weight:400;color:#261a20;background:white}
+.ib-manage :is(input,select,textarea){font-family:inherit}.ib-manage button[type=submit]{background:#831638;color:white}.ib-manage button:disabled{opacity:.5;cursor:default}
+.ib-manage .ibm-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ib-manage aside{min-width:0;color:#fff8e7;background:linear-gradient(160deg,#210f26,#542036);border-radius:14px;padding:20px;overflow-wrap:anywhere}
+.ib-manage aside small{color:#ffdea4}.ibm-player,.ibm-still{overflow:hidden;margin:12px 0;border-radius:12px;background:#190f1c}.ibm-still{max-width:210px}
+.ib-manage :is(img,video){width:100%;aspect-ratio:16/9;object-fit:cover}.ib-manage video{object-fit:contain}.ib-manage audio{width:100%}
+.ib-manage [role=alert]{color:#871332;background:#fff1f1;border-radius:6px;padding:10px}.ib-manage [role=status]{color:#176343}
+.ibm-item{display:grid;grid-template-columns:102px 1fr auto;gap:15px;align-items:center;overflow-wrap:anywhere;background:white;padding:14px;margin-block:10px;border-radius:12px}
+.ibm-item img{border-radius:8px}.ibm-item svg{display:inline}
+@media(max-width:750px){.ib-manage form{grid-template-columns:1fr;padding:13px}.ibm-item{grid-template-columns:74px 1fr}.ibm-item .ibm-line{grid-column:1/-1}}
