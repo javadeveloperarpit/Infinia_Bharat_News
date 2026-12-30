@@ -59,7 +59,7 @@ import {
 
 import EnglishArticlesSection from "@/components/EnglishArticlesSection";
 
-
+import Margdarshan from "@/components/margdarshan/Margdarshan";
 
 export async function generateMetadata(): Promise<Metadata> {
   const articles = await getPublishedArticles();
@@ -591,6 +591,8 @@ const organizationSchema = {
   news={breakingNews}
   articles={articles}
 />
+
+<Margdarshan />
 
       {/* ================================
           BANNER AD
