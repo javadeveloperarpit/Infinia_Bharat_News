@@ -574,21 +574,16 @@ const splitContent = useMemo(() => {
         return;
       }
 
-      setActiveIndex(index);
+      const target = document.querySelector(
+        `.article-content [data-audio-index="${index}"]`
+      );
 
-      requestAnimationFrame(() => {
-        const target =
-          document.querySelector(
-            `[data-audio-index="${index}"]`
-          );
+      // Automatically expand hidden article content
+      if (target?.closest(".article-remaining")) {
+        setIsExpanded(true);
+      }
 
-        if (!target) return;
-
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      });
+      setActiveIndex(index < 0 ? null : index);
     };
 
     window.addEventListener(
@@ -622,13 +617,17 @@ const splitContent = useMemo(() => {
           )
         );
 
-      if (
-        elementIndex === activeIndex
-      ) {
-        element.classList.add(
-          "article-audio-active"
-        );
-      } else {
+      if (elementIndex === activeIndex) {
+  element.classList.add(
+    "article-audio-active"
+  );
+
+  element.scrollIntoView({
+    behavior: "smooth",
+    block: "center",
+  });
+
+} else {
         element.classList.remove(
           "article-audio-active"
         );
