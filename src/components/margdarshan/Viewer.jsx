@@ -63,7 +63,7 @@ function Comments({story,me,session,patch,report}){
 
 export default function Viewer({story,now,me,session,patch,close,move,hasPrev,hasNext,removed,initialComments=false}){
   const [sheet,setSheet]=useState(initialComments?"टिप्पणियाँ":""),[paused,setPaused]=useState(false);
-  const [held,setHeld]=useState(false),[muted,setMuted]=useState(true);
+  const [held,setHeld]=useState(false),[muted,setMuted]=useState(false);
   const [progress,setProgress]=useState(0),[fault,setFault]=useState(false);
   const [ready,setReady]=useState(!story.mime),[busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
