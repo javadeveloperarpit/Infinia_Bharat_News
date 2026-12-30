@@ -592,7 +592,7 @@ const organizationSchema = {
   articles={articles}
 />
 
-<Margdarshan />
+<Margdarshan initialTracks={null} />
 
       {/* ================================
           BANNER AD

@@ -26,6 +26,7 @@
     "firebase": "^12.17.1",
     "firebase-admin": "^14.2.0",
     "framer-motion": "^12.42.2",
+    "hls.js": "^1.7.5",
     "html-react-parser": "^6.1.5",
     "lucide-react": "^1.30.0",
     "marked": "^18.0.9",

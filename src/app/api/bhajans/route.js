@@ -30,7 +30,7 @@ async function handle(req){
     if(req.method!=="DELETE"){
       try{fields=parseTrack(data)}catch(e){return json({error:e.message},400)}
       const hosts=(process.env.BHAKTI_MEDIA_HOSTS||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-      if(hosts.length)for(const u of [fields.url,fields.cover]){
+      if(hosts.length)for(const u of [fields.url,fields.cover,fields.listenUrl]){
         if(u.startsWith("https://"))check(hosts.includes(new URL(u).hostname),400,"इस होस्ट को BHAKTI_MEDIA_HOSTS में जोड़ें।");
       }
     }

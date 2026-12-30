@@ -1,0 +1,23 @@
+.ibn-player-box{background:#150d1b;color:#ffe9ce;border-radius:16px;overflow:hidden;min-width:0;width:100%;border:1px solid #efbe8140;line-height:1.55}
+.ibn-player-box .ibn-modes{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:10px;background:linear-gradient(116deg,#3b1c31,#22112a)}
+.ibn-player-box .ibn-modes button{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-height:40px;flex:1 0 auto;padding:7px 12px;line-height:1.5;color:#ffedce;font-size:14px;font-family:inherit;font-weight:700;border-radius:22px;background:transparent;border:1px solid #efc07638}
+.ibn-player-box .ibn-modes button[aria-pressed=true]{background:linear-gradient(115deg,#fff1c1,#ffbc65);color:#411627;box-shadow:0 3px 14px #0e051b44}
+.ibn-player-box .ibn-modes button:focus-visible{outline:3px solid #d89b62;outline-offset:2px}
+.ibn-player-box .ibn-screen{isolation:isolate;position:relative;background:#100915}
+.ibn-player-box .ibn-screen iframe,.ibn-player-box .ibn-screen video,.ibn-player-box .ibn-screen img{display:block;border:0;width:100%;aspect-ratio:16/9;object-fit:contain;background:#08060a;max-height:74svh;height:auto;border-radius:0}
+.ibn-player-box .ibn-screen iframe{min-height:210px;max-height:none}
+.ibn-player-box .ibn-instagram iframe{height:clamp(490px,73svh,745px)}
+.ibn-player-box .ibn-soundcloud iframe{height:220px}
+.ibn-player-box .ibn-spotify iframe{height:352px}
+.ibn-player-box .ibn-screen img.ibn-poster{object-fit:cover}
+.ibn-player-box .ibn-screen audio{display:block;color-scheme:dark;width:calc(100% - 24px);margin:0 12px 12px;min-height:45px}
+.ibn-player-box .ibn-listening{display:grid;gap:12px;min-width:0}
+.ibn-player-box .ibn-out,.ibn-player-box>small{display:flex;align-items:center;gap:8px;justify-content:center;padding:10px 12px;color:#f2d08f;font-size:13px;font-weight:600}
+.ibn-player-box p[role]{padding:10px 13px;margin:0;font-size:14px;color:#ffe0af}
+.ib-manage .ibn-check{display:flex;gap:9px;align-items:flex-start;margin:13px 0;font-size:14px;cursor:pointer}
+.ib-manage .ibn-check input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:#90284c;margin-top:2px}
+.ib-manage .ibn-source{color:#792141;background:#faeae4;display:block;border-radius:8px;padding:6px 10px}
+.ib-manage .ibn-cover{display:block;width:min(100%,200px);border-radius:10px;overflow:hidden;margin:6px 0 12px}
+.ib-manage form>aside{min-width:0}
+@media(max-width:430px){.ibn-player-box .ibn-modes button{padding-inline:7px;font-size:13px}.ib-manage form>aside{padding:12px}.ibn-player-box .ibn-modes{padding:8px}}
+

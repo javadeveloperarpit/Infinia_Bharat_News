@@ -4,10 +4,11 @@ import {ArrowUpRight,Music2,Play,RefreshCw} from "lucide-react";
 import {useAuth} from "@/features/auth/auth.context";
 import {staffSession} from "@/components/margdarshan/staff";
 import {Cover} from "@/components/bhakti/Collection";
-import {parseTrack,directLink,automaticCover,genres} from "@/lib/bhakti";
+import {MediaPlayer} from "@/components/bhakti/MediaPlayer";
+import {sourceOf,mediaNames,parseTrack,directLink,automaticCover,genres,defaultCover} from "@/lib/bhakti";
 import "./manage.css";
 
-const blank={kind:"video",title:"",artist:"",category:"भजन",description:"",url:"",cover:""};
+const blank={kind:"auto",listenUrl:"",title:"",artist:"",category:"भजन",description:"",url:"",cover:""};
 async function api(method="GET",data,after=""){
   const s=await staffSession();
   const res=await fetch("/api/bhajans"+(after?"?after="+encodeURIComponent(after):""),{
@@ -20,7 +21,8 @@ async function api(method="GET",data,after=""){
 }
 function Catalog(){
   const [draft,setDraft]=useState(blank), [items,setItems]=useState([]),[next,setNext]=useState(null);
-  const [err,setErr]=useState(""),[note,setNote]=useState(""),[ok,setOk]=useState("");
+  const [err,setErr]=useState(""),[note,setNote]=useState(""),[verified,setVerified]=useState("");
+  const [tested,setTested]=useState({});
   const [art,setArt]=useState({src:"",valid:false});
   const [busy,setBusy]=useState(false),[ready,setReady]=useState(false);
   const seq=useRef(0),top=useRef(null);
@@ -35,8 +37,21 @@ function Catalog(){
     finally{if(n===seq.current)setBusy(false)}
   },[]);
   useEffect(()=>{void load();return ()=>{seq.current++}},[load]);
-  const media=directLink(draft.url,draft.kind);
-  const cover=directLink(draft.cover,"cover") || automaticCover(media) || "/bhakti-cover.jpg";
+  const src=sourceOf(draft.url,draft.kind);
+  const audio=src?.kind==="video"?draft.listenUrl.trim():"";
+  const extra=sourceOf(audio,"audio");
+  const secondaryOk=!audio || (extra?.kind==="audio" && !extra.embed && extra.url!==src?.url);
+  const cover=directLink(draft.cover,"cover") || automaticCover(draft.url) || defaultCover;
+  const matched=src && (draft.kind==="auto" || draft.kind===src.kind);
+  const preview=matched?{...draft,kind:src.kind,url:src.url,cover,listenUrl:secondaryOk?audio:""}:null;
+  const stamp=preview?JSON.stringify([src.url,src.kind,audio]):"";
+  const audioReady=!audio || (secondaryOk && tested[extra.url]);
+  const primaryReady=matched && (src.embed || tested[src.url]);
+  const minimum=primaryReady && audioReady && secondaryOk;
+  function report(url,valid){
+    setTested(old=>({...old,[url]:valid}));
+    if(!valid)setVerified("");
+  }
   useEffect(()=>{
     const image=new Image();
     image.referrerPolicy="no-referrer";
@@ -50,14 +65,23 @@ function Catalog(){
   const readyArt=art.src===cover && art.valid && !badArt;
   const field=k=>({value:draft[k],onChange:e=>{
     const value=e.target.value;
-    setDraft(row=>({...row,[k]:value}));
-    if(k==="kind" || (k==="url" && directLink(value,draft.kind)!==media))setOk("");
+    setDraft(row=>{
+      const next={...row,[k]:value};
+      if(k==="url" || k==="kind"){
+        if(k==="url")next.kind="auto";
+        next.listenUrl="";
+      }
+      return next;
+    });
+    if(["kind","url","listenUrl"].includes(k))setVerified("");
     setNote("");setErr("");
   }});
-  function reset(){setDraft(blank);setOk("");setErr("")}
+  function reset(){setDraft(blank);setVerified("");setTested({});setErr("");setNote("")}
   function edit(item){
-    setDraft({...item,cover:item.cover==="/bhakti-cover.jpg" || item.cover===automaticCover(item.url)?"":item.cover});
-    setErr("");setNote("");if(item.url!==media)setOk("");top.current?.scrollIntoView({behavior:"smooth",block:"start"});
+    const mode=sourceOf(item.url)?.kind===item.kind?"auto":item.kind;
+    setDraft({...blank,...item,kind:mode,listenUrl:item.listenUrl||"",
+      cover:item.cover===defaultCover || item.cover===automaticCover(item.url)?"":item.cover});
+    setVerified("");setErr("");setNote("");top.current?.scrollIntoView({behavior:"smooth",block:"start"});
   }
   async function submit(e){
     e.preventDefault();
@@ -66,7 +90,7 @@ function Catalog(){
     try{
       const v=parseTrack(draft);
       if(!readyArt || art.src!==v.cover)throw Error("कवर इमेज की जाँच करें।");
-      if(ok!==v.url)throw Error("प्लेयर में फ़ाइल की जाँच पूरी होने दें।");
+      if(!minimum || !stamp || verified!==stamp)throw Error("प्रकाशित करने से पहले आवाज़ और प्लेबैक जाँचें।");
       await api(draft.id?"PUT":"POST",{...draft,cover:draft.cover.trim()});
       reset();setNote("संग्रह अपडेट हो गया। होमपेज पर बदलाव में एक मिनट लग सकता है।");
       await load();
@@ -81,9 +105,6 @@ function Catalog(){
       setNote("वेबसाइट से हटाया गया।");await load();
     }catch(e){setErr(e.message)}finally{setBusy(false)}
   }
-  const playerProps={src:media,controls:true,preload:"metadata",onLoadedMetadata:()=>{
-    setOk(media);setErr("");
-  },onError:()=>{setOk("");setErr("फ़ाइल नहीं चली। लिंक, अनुमति और मीडिया फ़ॉर्मैट जाँचें।")}};
   return <section className="ib-manage" ref={top}>
     <div className="ibm-line"><h1>भजन और सत्संग</h1>
       <a href="/bhajans" target="_blank" rel="noopener noreferrer">संग्रह खोलें <ArrowUpRight size={16}/></a></div>
@@ -92,31 +113,44 @@ function Catalog(){
       <fieldset disabled={busy||!ready}>
         <h2>{draft.id?"रिकॉर्डिंग बदलें":"नई रिकॉर्डिंग"}</h2>
         <div className="ibm-pair">
-          <label>मीडिया<select {...field("kind")}><option value="video">वीडियो</option><option value="audio">ऑडियो</option></select></label>
+          <label>मीडिया<select {...field("kind")}><option value="auto">अपने आप पहचानें</option>
+            <option value="video">वीडियो</option><option value="audio">ऑडियो</option></select></label>
           <label>श्रेणी<select {...field("category")}>{genres.map(g=><option key={g}>{g}</option>)}</select></label>
         </div>
-        <label>सीधा मीडिया लिंक<input {...field("url")} type="url" required placeholder={draft.kind==="video"?"https://…/bhajan.mp4":"https://…/aarti.mp3"}/></label>
-        <small>स्थायी HTTPS लिंक दें। MP4, WebM, MP3 या M4A बेहतर हैं। निजी या समयबद्ध लिंक न दें।</small>
+        <label>वीडियो या ऑडियो लिंक<input {...field("url")} required maxLength={2000}
+          placeholder="YouTube, Shorts, MP4, MP3, Spotify…" autoComplete="off"/></label>
+        <small>एक सार्वजनिक लिंक डालें। बिना एक्सटेंशन की सीधी फ़ाइल के लिए ऊपर मीडिया चुनें।</small>
+        {matched && <small className="ibn-source">{mediaNames[src.provider]} · {src.kind==="video"?"वीडियो":"ऑडियो"}</small>}
+        {draft.url && !matched && <p role="alert">लिंक या मीडिया का प्रकार जाँचें। निजी या समयबद्ध लिंक न दें।</p>}
+        {matched && src.kind==="video" && <>
+          <label>अलग ऑडियो लिंक · वैकल्पिक<input {...field("listenUrl")} maxLength={2000}
+            type="url" placeholder="https://…/bhajan.mp3"/></label>
+          <small>{src.embed?"सिर्फ़ सुनें के लिए अपनी अलग ऑडियो फ़ाइल जोड़ें। मूल वीडियो अपने प्लेयर से चलेगा।":
+            "सीधे वीडियो की आवाज़ उसी फ़ाइल से सुन सकते हैं। कम डेटा के लिए अलग MP3 दें।"}</small>
+          {!secondaryOk && <p role="alert">दूसरा लिंक किसी सार्वजनिक ऑडियो फ़ाइल का होना चाहिए।</p>}
+        </>}
         <label>शीर्षक<input {...field("title")} required maxLength={120} placeholder="जैसे संध्या आरती"/></label>
         <label>गायक या वक्ता<input {...field("artist")} maxLength={90}/></label>
         <label>कवर का लिंक · वैकल्पिक<input type="url" {...field("cover")} placeholder="https://…/cover.jpg"/></label>
-        <small>Cloudinary वीडियो का फ़्रेम अपने आप आएगा। दूसरे होस्ट के लिए 1200 × 630 की तस्वीर दें।</small>
+        <small>YouTube और Cloudinary वीडियो का कवर अपने आप आएगा। अपना कवर देने के लिए 1200 × 630 की तस्वीर का लिंक डालें।</small>
         <label>परिचय<textarea {...field("description")} maxLength={1200} rows={3}/></label>
+        {preview && <label className="ibn-check"><input type="checkbox"
+          checked={verified===stamp} disabled={!minimum} onChange={e=>setVerified(e.target.checked?stamp:"")}/>
+          मैंने प्रीव्यू में प्लेबैक और आवाज़ जाँच ली है।</label>}
         <div className="ibm-line">
-          <button disabled={!ready || busy || !media || !readyArt || ok!==media} type="submit">{draft.id?"बदलाव सेव करें":"प्रकाशित करें"}</button>
+          <button disabled={!ready || busy || !readyArt || !minimum || !stamp || verified!==stamp} type="submit">{draft.id?"बदलाव सेव करें":"प्रकाशित करें"}</button>
           <button type="button" onClick={reset}>रीसेट</button>
         </div>
       </fieldset>
       <aside>
         <small>प्रकाशन से पहले जाँचें</small>
-        <div className="ibm-player">
-          {media && draft.kind==="video"?<video key={media} playsInline poster={cover} {...playerProps}/>:
-            <><Cover item={{cover}} loading="eager"/>{media&&<audio key={media} {...playerProps}/>}</>}
-        </div>
-        <h2>{draft.title||"रिकॉर्डिंग का शीर्षक"}</h2><small>{draft.category} · {draft.artist || "कलाकार"}</small>
-        {media && draft.kind==="video" && <><p>शेयर कवर</p><div className="ibm-still"><Cover item={{cover}} loading="eager"/></div></>}
-        {draft.url && !media && <p role="alert">सीधा फ़ाइल लिंक जाँचें। URL में ? या # नहीं होना चाहिए।</p>}
-        {media && <p>{ok===media?"✓ मीडिया खुल गया। एक बार चलाकर भी देखें।":"मीडिया की जाँच हो रही है…"}</p>}
+        {preview?<MediaPlayer item={preview} report={report}/>:<Cover item={{cover}} loading="eager"/>}
+        <h2>{draft.title||"रिकॉर्डिंग का शीर्षक"}</h2>
+        <small>{draft.category} · {draft.artist || "कलाकार"}</small>
+        {preview && <><p>शेयर कवर</p><div className="ibn-cover"><Cover item={{cover}} loading="eager"/></div></>}
+        {preview && <p>{src.embed?"प्ले दबाकर देखें। अगर अनुमति या लॉगिन माँगे तो दूसरा लिंक चुनें।":
+          primaryReady?"फ़ाइल मिली। प्ले दबाकर आवाज़ जाँचें।":"मीडिया की जाँच हो रही है…"}</p>}
+        {audio && secondaryOk && !audioReady && <p>ऊपर सिर्फ़ सुनें दबाकर अलग ऑडियो भी जाँचें।</p>}
         {badArt && <p role="alert">कवर नहीं खुला। JPG, PNG या WebP की सार्वजनिक लिंक डालें।</p>}
       </aside>
     </form>

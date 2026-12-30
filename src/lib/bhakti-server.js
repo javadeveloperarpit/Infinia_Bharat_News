@@ -2,7 +2,7 @@ import "server-only";
 import {cache} from "react";
 import {siteConfig} from "@/config/site";
 import {server, show, types, mediaStore} from "@/lib/ibn-status";
-import {isID, textOf, sectionName} from "@/lib/bhakti";
+import {isID, textOf, sectionName, sourceOf} from "@/lib/bhakti";
 
 export const base=siteConfig.url.replace(/\/+$/,"");
 export const absolute=path=>new URL(path,base+"/").href;
@@ -45,6 +45,7 @@ export function previewSource(s){
 export function trackRow(doc,me=null) {
   const {title,kind,url,cover,category,artist,description,created,updated,owner}=doc.data();
   return {id:doc.id,title,kind,url,cover,category,artist,description,created,updated,
+    listenUrl:doc.data().listenUrl || "",
     ...(me ? {canEdit:me.role==="admin" || me.id===owner} : {})};
 }
 export const readTrack=cache(async id=>{
@@ -66,9 +67,10 @@ export async function trackList(after="",size=24,me=null){
   return {items,next:result.size>size?items.at(-1).id:null};
 }
 export function structuredMedia({kind,title,description,created,url,cover,path,expires}) {
+  const src=sourceOf(url,kind);
   const obj={"@context":"https://schema.org","@type":kind==="audio"?"AudioObject":kind==="video"?"VideoObject":"ImageObject",
     name:title,description:description||title,url:absolute(path),thumbnailUrl:[absolute(cover)],
-    contentUrl:absolute(url),uploadDate:new Date(created).toISOString(),inLanguage:"hi",
+    ...(src?.embed?{embedUrl:src.embed}:{contentUrl:absolute(url)}),uploadDate:new Date(created).toISOString(),inLanguage:"hi",
     ...(expires?{expires:new Date(expires).toISOString()}:{})};
   return JSON.stringify(obj).replace(/</g,"\\u003c");
 }

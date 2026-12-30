@@ -1,0 +1,96 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {Headphones,MonitorPlay,ExternalLink} from "lucide-react";
+import {sourceOf,mediaNames,defaultCover} from "@/lib/bhakti";
+import "./player.css";
+
+function Native({entry,listen,cover,title,position,player,report}){
+  const asAudio=listen||entry.kind==="audio";
+  const Tag=asAudio?"audio":"video";
+  const [error,setError]=useState(false);
+  const [hint,setHint]=useState("");
+  const url=entry.url;
+  const hls=entry.provider==="hls";
+  function fail(){
+    report?.(url,false);
+    setError(true);
+  }
+  useEffect(()=>{
+    if(!hls)return;
+    const el=player.current;
+    let engine,disposed=false;
+    if(el.canPlayType("application/vnd.apple.mpegurl"))el.src=url;
+    else import("hls.js").then(({default:Hls})=>{
+      if(disposed)return;
+      if(!Hls.isSupported()){fail();return}
+      engine=new Hls({maxBufferLength:25});
+      engine.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal && !disposed){engine.stopLoad();fail()}});
+      engine.loadSource(url);
+      engine.attachMedia(el);
+    }).catch(()=>{if(!disposed)fail()});
+    return ()=>{disposed=true;engine?.destroy();el.removeAttribute("src");el.load()};
+  },[hls,url]);
+  function ready(e){
+    const el=e.currentTarget;
+    if(!asAudio && !el.videoWidth){fail();return}
+    setError(false);
+    report?.(url,true);
+    const prev=position.current;
+    if(!prev || prev.url!==url)return;
+    position.current=null;
+    try{
+      if(Number.isFinite(el.duration))el.currentTime=Math.min(prev.time,el.duration);
+      el.volume=prev.volume;el.muted=prev.muted;el.playbackRate=prev.speed;
+    }catch{}
+    if(prev.play)el.play().catch(()=>setHint("आगे सुनने के लिए प्ले दबाएँ।"));
+  }
+  return <div className={"ibn-native"+(asAudio?" ibn-listening":"")}>
+    {asAudio && <img className="ibn-poster" src={cover||defaultCover} alt=""
+      onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src=defaultCover}}}/>}
+    <Tag ref={player} controls preload="metadata" src={hls?undefined:url}
+      {...(asAudio?{}:{playsInline:true,poster:cover})} aria-label={title}
+      onLoadedMetadata={ready} onPlaying={()=>setHint("")} onError={fail}/>
+    {hint && <p role="status">{hint}</p>}
+    {error && <p role="alert">{listen?"इस ब्राउज़र में ऑडियो नहीं खुला। वीडियो पर लौटें या अलग MP3 जोड़ें।":"लिंक, फ़ाइल फ़ॉर्मैट या प्लेबैक की अनुमति जाँचें।"}</p>}
+  </div>;
+}
+function Player({item,source,extra,report}){
+  const [listen,setListen]=useState(false);
+  const position=useRef(null), player=useRef(null);
+  const switchable=source.kind==="video" && (!source.embed || !!extra);
+  const entry=listen && extra?extra:source;
+  const title=item.title||"भजन और सत्संग";
+  function choose(next){
+    if(next===listen)return;
+    const el=player.current;
+    position.current=null;
+    if(el){
+      if(!extra && !source.embed)position.current={url:source.url,time:el.currentTime||0,
+        play:!el.paused && !el.ended,volume:el.volume,muted:el.muted,speed:el.playbackRate};
+      el.pause();
+    }
+    setListen(next);
+  }
+  return <div className="ibn-player-box">
+    {switchable && <div className="ibn-modes" role="group" aria-label="देखें या सुनें">
+      <button type="button" aria-pressed={!listen} onClick={()=>choose(false)}><MonitorPlay size={16}/>वीडियो देखें</button>
+      <button type="button" aria-pressed={listen} onClick={()=>choose(true)}><Headphones size={16}/>सिर्फ़ सुनें</button>
+    </div>}
+    <div className={"ibn-screen ibn-"+entry.provider}>
+      {entry.embed?<iframe key={entry.embed} title={title+" • "+mediaNames[entry.provider]}
+        src={entry.embed} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share"/>:
+        <Native key={entry.url+String(listen)} {...{entry,listen,title,position,player,report}} cover={item.cover}/>}
+    </div>
+    {entry.embed && <a className="ibn-out" target="_blank" rel="noopener noreferrer" href={entry.url}>
+      {mediaNames[entry.provider]} पर खोलें <ExternalLink size={14}/></a>}
+    {listen && extra && <small>अलग ऑडियो रिकॉर्डिंग</small>}
+  </div>;
+}
+export function MediaPlayer({item,report}){
+  const source=sourceOf(item.url,item.kind);
+  const secondary=sourceOf(item.listenUrl,"audio");
+  if(!source)return <p role="alert">मीडिया लिंक उपलब्ध नहीं है।</p>;
+  const extra=secondary?.kind==="audio" && !secondary.embed ? secondary:null;
+  return <Player key={source.url+"|"+source.kind+"|"+(extra?.url||"")} {...{source,extra,item,report}}/>;
+}

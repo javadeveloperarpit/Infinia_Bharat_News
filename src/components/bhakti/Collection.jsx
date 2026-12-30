@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {Headphones, Play, ArrowUpRight, Music2, Library, Share2, CirclePlay, Flower2, Search} from "lucide-react";
+import {MediaPlayer} from "./MediaPlayer";
 import {genres} from "@/lib/bhakti";
 import "./bhakti.css";
 
@@ -57,7 +58,7 @@ export function LibraryGrid({items,next,after}){
 }
 
 export function TrackPlayer({item,next}){
-  const [note,setNote]=useState(""),[failed,setFailed]=useState(false);
+  const [note,setNote]=useState("");
   const url="/bhajans/"+item.id;
   const showLink=()=>new URL(url,window.location.origin).href;
   async function share(){
@@ -67,20 +68,12 @@ export function TrackPlayer({item,next}){
     }catch(e){if(e.name!=="AbortError")window.prompt("लिंक कॉपी करें",showLink())}
   }
   return <article className={"ib-player ib-"+item.kind}>
-    <div className="ib-media">
-      {item.kind==="video" ?
-        <video controls playsInline preload="metadata" poster={item.cover} src={item.url}
-          onError={()=>setFailed(true)} aria-label={item.title}/> :
-        <><Cover item={item} loading="eager"/>
-          <audio controls preload="metadata" src={item.url} onError={()=>setFailed(true)}
-            aria-label={item.title}/></>}
-    </div>
+    <MediaPlayer item={item}/>
     <div className="ib-detail">
       <div className="ib-kicker"><Flower2 size={17}/>{item.category}</div>
       <h1>{item.title}</h1>
       {item.artist && <p className="ib-credit">{item.artist}</p>}
       {item.description && <p>{item.description}</p>}
-      {failed && <p role="alert">रिकॉर्डिंग नहीं खुली। <a href={item.url} target="_blank" rel="noopener noreferrer">मूल फ़ाइल खोलें</a></p>}
       <div className="ib-tools">
         <button onClick={share}><Share2 size={16}/> शेयर करें</button>
         <a href="/bhajans"><Library size={16}/> संग्रह</a>
