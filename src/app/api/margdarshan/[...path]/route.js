@@ -166,7 +166,32 @@ async function handle(req,context){
     const method=req.method;
     check(path.length<=4,404);
     if(group==="cleanup"){
-      check(path.length===1 && method==="POST" && isCron(req),403,"Forbidden");
+      if (path.length !== 1)
+  return json({ error: "Wrong path" }, 404);
+
+if (method !== "POST")
+  return json({ error: "Use POST" }, 405);
+
+if (!isCron(req)) {
+  const key = process.env.STATUS_CRON_SECRET || "";
+  const auth = req.headers.get("authorization") || "";
+
+  const reason =
+    !key ? "ENV_MISSING" :
+    key.trim().length < 32 ? "ENV_SHORT" :
+    key !== key.trim() || /^Bearer\s/i.test(key) ? "ENV_FORMAT" :
+    !auth ? "HEADER_MISSING" :
+    !/^Bearer \S+$/.test(auth) ? "HEADER_FORMAT" :
+    "SECRET_MISMATCH";
+
+  console.warn("[status-cleanup]", reason);
+
+  return json({ error: "Forbidden" }, 403);
+}
+
+if (new URL(req.url).searchParams.get("dryRun") === "1") {
+  return json({ auth: "ok", dryRun: true });
+}
       const {stories,db}=server();
       const due=await stories.where("cleanupAt","<=",Date.now()).orderBy("cleanupAt").limit(6).get();
       const runs=await Promise.allSettled(due.docs.map(d=>purge(db,d.ref)));
