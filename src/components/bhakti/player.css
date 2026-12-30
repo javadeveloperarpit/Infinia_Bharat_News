@@ -21,3 +21,10 @@
 .ib-manage form>aside{min-width:0}
 @media(max-width:430px){.ibn-player-box .ibn-modes button{padding-inline:7px;font-size:13px}.ib-manage form>aside{padding:12px}.ibn-player-box .ibn-modes{padding:8px}}
 
+.ibn-player-box .ibn-facebook iframe[src*="%2Freel%2F"] {
+  width: min(100%, 400px, 41.625svh);
+  aspect-ratio: 9 / 16;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+}
