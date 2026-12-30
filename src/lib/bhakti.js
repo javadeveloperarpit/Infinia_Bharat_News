@@ -11,7 +11,7 @@ export function statusTitle(s) {
 }
 
 export const defaultCover="/bhakti-cover.jpg";
-export const mediaNames={file:"Direct",hls:"HLS",youtube:"YouTube",vimeo:"Vimeo",
+export const mediaNames={file:"Direct",hls:"HLS",youtube:"YouTube",audiomack:"Audiomack",vimeo:"Vimeo",
   soundcloud:"SoundCloud",spotify:"Spotify",facebook:"Facebook",instagram:"Instagram",drive:"Google Drive"};
 
 function asUrl(raw){
@@ -44,11 +44,23 @@ export function directLink(raw,kind){
   const m=sourceOf(raw,kind);
   return m && !m.embed && m.kind===kind ? m.url : "";
 }
+export function validListenSource(m){
+  return m?.kind==="audio" && (!m.embed || m.provider==="audiomack");
+}
 export function sourceOf(raw,hint="auto"){
   const u=asUrl(raw);
   if(!u)return null;
   const h=u.hostname, path=u.pathname.replace(/\/+$/,""), q=u.searchParams;
   const frame=(provider,kind,url,embed,cover="")=>({provider,kind,url,embed,cover});
+  if(isHost(h,"audiomack.com")){
+    if(!["audiomack.com","www.audiomack.com","m.audiomack.com"].includes(h))return null;
+    const match=path.match(/^\/(?:embed\/)?([\w-]+)\/song\/([\w-]+)$/)
+      || path.match(/^\/embed\/song\/([\w-]+)\/([\w-]+)$/);
+    if(!match)return null;
+    const route="/"+match[1]+"/song/"+match[2];
+    return frame("audiomack","audio","https://audiomack.com"+route,
+      "https://audiomack.com/embed"+route);
+  }
   const yt=["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com",
     "youtu.be","www.youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"];
   if(yt.includes(h)){
@@ -131,7 +143,7 @@ export function parseTrack(input){
   const cover=custom?directLink(custom,"cover"):automaticCover(src.url)||defaultCover;
   if(!cover)throw Error("JPG, PNG या WebP का सार्वजनिक कवर लिंक दें।");
   const extra=audio?sourceOf(audio,"audio"):null;
-  if(audio && (src.kind!=="video" || !extra || extra.kind!=="audio" || extra.embed || extra.url===src.url))
-    throw Error("अलग ऑडियो के लिए दूसरी सार्वजनिक ऑडियो फ़ाइल दें।");
+  if(audio && (src.kind!=="video" || !validListenSource(extra) || extra.url===src.url))
+    throw Error("अलग ऑडियो में सार्वजनिक Audiomack गीत या सीधे ऑडियो का लिंक दें।");
   return {title,artist,description,category,kind:src.kind,url:src.url,cover,listenUrl:extra?.url||""};
 }

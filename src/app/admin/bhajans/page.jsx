@@ -5,7 +5,7 @@ import {useAuth} from "@/features/auth/auth.context";
 import {staffSession} from "@/components/margdarshan/staff";
 import {Cover} from "@/components/bhakti/Collection";
 import {MediaPlayer} from "@/components/bhakti/MediaPlayer";
-import {sourceOf,mediaNames,parseTrack,directLink,automaticCover,genres,defaultCover} from "@/lib/bhakti";
+import {sourceOf,mediaNames,parseTrack,directLink,automaticCover,genres,defaultCover,validListenSource} from "@/lib/bhakti";
 import "./manage.css";
 
 const blank={kind:"auto",listenUrl:"",title:"",artist:"",category:"भजन",description:"",url:"",cover:""};
@@ -40,13 +40,13 @@ function Catalog(){
   const src=sourceOf(draft.url,draft.kind);
   const audio=src?.kind==="video"?draft.listenUrl.trim():"";
   const extra=sourceOf(audio,"audio");
-  const secondaryOk=!audio || (extra?.kind==="audio" && !extra.embed && extra.url!==src?.url);
+  const secondaryOk=!audio || (validListenSource(extra) && extra.url!==src?.url);
   const cover=directLink(draft.cover,"cover") || automaticCover(draft.url) || defaultCover;
   const matched=src && (draft.kind==="auto" || draft.kind===src.kind);
   const preview=matched?{...draft,kind:src.kind,url:src.url,cover,listenUrl:secondaryOk?audio:""}:null;
   const stamp=preview?JSON.stringify([src.url,src.kind,audio]):"";
   const audioReady=!audio || (secondaryOk && tested[extra.url]);
-  const primaryReady=matched && (src.embed || tested[src.url]);
+  const primaryReady=matched && ((src.embed && src.provider!=="audiomack") || tested[src.url]);
   const minimum=primaryReady && audioReady && secondaryOk;
   function report(url,valid){
     setTested(old=>({...old,[url]:valid}));
@@ -118,16 +118,16 @@ function Catalog(){
           <label>श्रेणी<select {...field("category")}>{genres.map(g=><option key={g}>{g}</option>)}</select></label>
         </div>
         <label>वीडियो या ऑडियो लिंक<input {...field("url")} required maxLength={2000}
-          placeholder="YouTube, Shorts, MP4, MP3, Spotify…" autoComplete="off"/></label>
+          placeholder="YouTube, Audiomack, MP4, MP3, Spotify…" autoComplete="off"/></label>
         <small>एक सार्वजनिक लिंक डालें। बिना एक्सटेंशन की सीधी फ़ाइल के लिए ऊपर मीडिया चुनें।</small>
         {matched && <small className="ibn-source">{mediaNames[src.provider]} · {src.kind==="video"?"वीडियो":"ऑडियो"}</small>}
         {draft.url && !matched && <p role="alert">लिंक या मीडिया का प्रकार जाँचें। निजी या समयबद्ध लिंक न दें।</p>}
         {matched && src.kind==="video" && <>
           <label>अलग ऑडियो लिंक · वैकल्पिक<input {...field("listenUrl")} maxLength={2000}
-            type="url" placeholder="https://…/bhajan.mp3"/></label>
-          <small>{src.embed?"सिर्फ़ सुनें के लिए अपनी अलग ऑडियो फ़ाइल जोड़ें। मूल वीडियो अपने प्लेयर से चलेगा।":
+            type="url" placeholder="Audiomack गीत लिंक या https://…/bhajan.mp3"/></label>
+          <small>{src.embed?"सिर्फ़ सुनें के लिए Audiomack गीत का लिंक या अलग MP3 जोड़ें। मूल वीडियो अपने प्लेयर से चलेगा।":
             "सीधे वीडियो की आवाज़ उसी फ़ाइल से सुन सकते हैं। कम डेटा के लिए अलग MP3 दें।"}</small>
-          {!secondaryOk && <p role="alert">दूसरा लिंक किसी सार्वजनिक ऑडियो फ़ाइल का होना चाहिए।</p>}
+          {!secondaryOk && <p role="alert">दूसरे लिंक के लिए सार्वजनिक Audiomack गीत या सीधे ऑडियो का लिंक दें।</p>}
         </>}
         <label>शीर्षक<input {...field("title")} required maxLength={120} placeholder="जैसे संध्या आरती"/></label>
         <label>गायक या वक्ता<input {...field("artist")} maxLength={90}/></label>
@@ -148,6 +148,8 @@ function Catalog(){
         <h2>{draft.title||"रिकॉर्डिंग का शीर्षक"}</h2>
         <small>{draft.category} · {draft.artist || "कलाकार"}</small>
         {preview && <><p>शेयर कवर</p><div className="ibn-cover"><Cover item={{cover}} loading="eager"/></div></>}
+        {preview && (src.provider==="audiomack" || extra?.provider==="audiomack") &&
+          <p>Audiomack में ▶ दबाकर आवाज़ जाँचें। प्लेयर न चले तो नीचे दिए लिंक से मूल गीत खोलें।</p>}
         {preview && <p>{src.embed?"प्ले दबाकर देखें। अगर अनुमति या लॉगिन माँगे तो दूसरा लिंक चुनें।":
           primaryReady?"फ़ाइल मिली। प्ले दबाकर आवाज़ जाँचें।":"मीडिया की जाँच हो रही है…"}</p>}
         {audio && secondaryOk && !audioReady && <p>ऊपर सिर्फ़ सुनें दबाकर अलग ऑडियो भी जाँचें।</p>}

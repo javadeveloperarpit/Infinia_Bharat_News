@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {Headphones,MonitorPlay,ExternalLink} from "lucide-react";
-import {sourceOf,mediaNames,defaultCover} from "@/lib/bhakti";
+import {sourceOf,mediaNames,defaultCover,validListenSource} from "@/lib/bhakti";
 import "./player.css";
 
 function Native({entry,listen,cover,title,position,player,report}){
@@ -79,6 +79,8 @@ function Player({item,source,extra,report}){
     <div className={"ibn-screen ibn-"+entry.provider}>
       {entry.embed?<iframe key={entry.embed} title={title+" • "+mediaNames[entry.provider]}
         src={entry.embed} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
+        style={entry.provider==="audiomack"?{height:252}:undefined}
+        onLoad={()=>{if(entry.provider==="audiomack")report?.(entry.url,true)}}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share"/>:
         <Native key={entry.url+String(listen)} {...{entry,listen,title,position,player,report}} cover={item.cover}/>}
     </div>
@@ -91,6 +93,6 @@ export function MediaPlayer({item,report}){
   const source=sourceOf(item.url,item.kind);
   const secondary=sourceOf(item.listenUrl,"audio");
   if(!source)return <p role="alert">मीडिया लिंक उपलब्ध नहीं है।</p>;
-  const extra=secondary?.kind==="audio" && !secondary.embed ? secondary:null;
+  const extra=validListenSource(secondary)?secondary:null;
   return <Player key={source.url+"|"+source.kind+"|"+(extra?.url||"")} {...{source,extra,item,report}}/>;
 }
