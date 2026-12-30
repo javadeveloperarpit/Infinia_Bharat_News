@@ -50,7 +50,27 @@ export function validListenSource(m){
 export function sourceOf(raw,hint="auto"){
   const u=asUrl(raw);
   if(!u)return null;
-  const h=u.hostname, path=u.pathname.replace(/\/+$/,""), q=u.searchParams;
+  const h = u.hostname;
+const q = u.searchParams;
+
+let path = u.pathname.replace(/\/+$/, "");
+
+if (isHost(h, "instagram.com")) {
+  path = path
+    .replace(
+      /^\/(?!share\/)[\w.]+\/(reels?|p|tv)\//,
+      "/$1/"
+    )
+    .replace(/^\/reels\//, "/reel/");
+}
+
+if (isHost(h, "facebook.com")) {
+  if (path === "/video.php") {
+    path = "/watch";
+  }
+
+  path = path.replace(/^\/reels\//, "/reel/");
+}
   const frame=(provider,kind,url,embed,cover="")=>({provider,kind,url,embed,cover});
   if(isHost(h,"audiomack.com")){
     if(!["audiomack.com","www.audiomack.com","m.audiomack.com"].includes(h))return null;
