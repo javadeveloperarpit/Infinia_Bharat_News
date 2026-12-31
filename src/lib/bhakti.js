@@ -50,27 +50,7 @@ export function validListenSource(m){
 export function sourceOf(raw,hint="auto"){
   const u=asUrl(raw);
   if(!u)return null;
-  const h = u.hostname;
-const q = u.searchParams;
-
-let path = u.pathname.replace(/\/+$/, "");
-
-if (isHost(h, "instagram.com")) {
-  path = path
-    .replace(
-      /^\/(?!share\/)[\w.]+\/(reels?|p|tv)\//,
-      "/$1/"
-    )
-    .replace(/^\/reels\//, "/reel/");
-}
-
-if (isHost(h, "facebook.com")) {
-  if (path === "/video.php") {
-    path = "/watch";
-  }
-
-  path = path.replace(/^\/reels\//, "/reel/");
-}
+  const h=u.hostname, path=u.pathname.replace(/\/+$/,""), q=u.searchParams;
   const frame=(provider,kind,url,embed,cover="")=>({provider,kind,url,embed,cover});
   if(isHost(h,"audiomack.com")){
     if(!["audiomack.com","www.audiomack.com","m.audiomack.com"].includes(h))return null;
@@ -147,6 +127,15 @@ export function automaticCover(raw){
   u.pathname=u.pathname.replace(/\.[^.]+$/,".jpg");
   return u.href;
 }
+export const frameOptions=Object.freeze({
+  wide:16/9,tall:9/16,square:1,portrait45:4/5,classic:4/3,portrait34:3/4,cinema:21/9
+});
+export function validRatio(value){
+  return typeof value==="number" && Number.isFinite(value) && value>=.25 && value<=4 ? value : 0;
+}
+export function isFrame(mode){
+  return typeof mode==="string" && Object.hasOwn(frameOptions,mode);
+}
 export function parseTrack(input){
   const field=(s,n)=>{
     if(s==null)return "";
@@ -165,5 +154,9 @@ export function parseTrack(input){
   const extra=audio?sourceOf(audio,"audio"):null;
   if(audio && (src.kind!=="video" || !validListenSource(extra) || extra.url===src.url))
     throw Error("अलग ऑडियो में सार्वजनिक Audiomack गीत या सीधे ऑडियो का लिंक दें।");
-  return {title,artist,description,category,kind:src.kind,url:src.url,cover,listenUrl:extra?.url||""};
+  const embedded=src.kind==="video" && !!src.embed;
+  const frameMode=embedded && isFrame(input.frameMode)?input.frameMode:"auto";
+  const autoRatio=embedded && frameMode==="auto"?validRatio(input.autoRatio):0;
+  return {title,artist,description,category,kind:src.kind,url:src.url,cover,
+    listenUrl:extra?.url||"",frameMode,autoRatio};
 }

@@ -6,6 +6,7 @@ import {staffSession} from "@/components/margdarshan/staff";
 import {Cover} from "@/components/bhakti/Collection";
 import {MediaPlayer} from "@/components/bhakti/MediaPlayer";
 import {sourceOf,mediaNames,parseTrack,directLink,automaticCover,genres,defaultCover,validListenSource} from "@/lib/bhakti";
+import {isFrame, validRatio} from "@/lib/bhakti";
 import "./manage.css";
 
 const blank={kind:"auto",listenUrl:"",title:"",artist:"",category:"भजन",description:"",url:"",cover:""};
@@ -43,11 +44,44 @@ function Catalog(){
   const secondaryOk=!audio || (validListenSource(extra) && extra.url!==src?.url);
   const cover=directLink(draft.cover,"cover") || automaticCover(draft.url) || defaultCover;
   const matched=src && (draft.kind==="auto" || draft.kind===src.kind);
-  const preview=matched?{...draft,kind:src.kind,url:src.url,cover,listenUrl:secondaryOk?audio:""}:null;
-  const stamp=preview?JSON.stringify([src.url,src.kind,audio]):"";
+  const [probe,setProbe]=useState({url:"",ratio:0});
+  const isEmbed=matched && src.kind==="video" && !!src.embed;
+  const frameMode=isEmbed && isFrame(draft.frameMode)?draft.frameMode:"auto";
+  const probeUrl=isEmbed && frameMode==="auto" &&
+    ["facebook","youtube","vimeo"].includes(src.provider) && !validRatio(draft.autoRatio)
+    ?src.url:"";
+  useEffect(()=>{
+    if(!probeUrl || probe.url===probeUrl)return;
+    const ac=new AbortController();
+    const deadline=setTimeout(()=>{
+      ac.abort();
+      setProbe({url:probeUrl,ratio:0});
+    },7000);
+    const timer=setTimeout(async()=>{
+      let ratio=0;
+      try{
+        const session=await staffSession();
+        if(ac.signal.aborted)return;
+        const response=await fetch("/api/bhajans?frame="+encodeURIComponent(probeUrl),{
+          signal:ac.signal,cache:"no-store",
+          headers:{"x-ibn-panel":"staff",Authorization:"Bearer "+session.token}
+        });
+        if(response.ok)ratio=validRatio((await response.json()).ratio);
+      }catch{/* Manual frame settings are still available. */}
+      clearTimeout(deadline);
+      if(!ac.signal.aborted)setProbe({url:probeUrl,ratio});
+    },400);
+    return ()=>{clearTimeout(timer);clearTimeout(deadline);ac.abort()};
+  },[probeUrl,probe.url]);
+  const checking=!!probeUrl && probe.url!==probeUrl;
+  const autoRatio=isEmbed && frameMode==="auto"
+    ?validRatio(draft.autoRatio) || (probe.url===probeUrl?probe.ratio:0):0;
+  const sizedDraft={...draft,frameMode,autoRatio};
+  const preview=matched?{...sizedDraft,kind:src.kind,url:src.url,cover,listenUrl:secondaryOk?audio:""}:null;
+  const stamp=preview?JSON.stringify([src.url,src.kind,audio,frameMode,autoRatio]):"";
   const audioReady=!audio || (secondaryOk && tested[extra.url]);
   const primaryReady=matched && ((src.embed && src.provider!=="audiomack") || tested[src.url]);
-  const minimum=primaryReady && audioReady && secondaryOk;
+  const minimum=primaryReady && audioReady && secondaryOk && !checking;
   function report(url,valid){
     setTested(old=>({...old,[url]:valid}));
     if(!valid)setVerified("");
@@ -67,6 +101,10 @@ function Catalog(){
     const value=e.target.value;
     setDraft(row=>{
       const next={...row,[k]:value};
+      if(k==="url" && value!==row.url){
+        next.frameMode="auto";
+        next.autoRatio=0;
+      }
       if(k==="url" || k==="kind"){
         if(k==="url")next.kind="auto";
         next.listenUrl="";
@@ -91,7 +129,7 @@ function Catalog(){
       const v=parseTrack(draft);
       if(!readyArt || art.src!==v.cover)throw Error("कवर इमेज की जाँच करें।");
       if(!minimum || !stamp || verified!==stamp)throw Error("प्रकाशित करने से पहले आवाज़ और प्लेबैक जाँचें।");
-      await api(draft.id?"PUT":"POST",{...draft,cover:draft.cover.trim()});
+      await api(draft.id?"PUT":"POST",{...sizedDraft,cover:draft.cover.trim()});
       reset();setNote("संग्रह अपडेट हो गया। होमपेज पर बदलाव में एक मिनट लग सकता है।");
       await load();
     }catch(e){setErr(e.message)}finally{setBusy(false)}
@@ -123,6 +161,26 @@ function Catalog(){
         {matched && <small className="ibn-source">{mediaNames[src.provider]} · {src.kind==="video"?"वीडियो":"ऑडियो"}</small>}
         {draft.url && !matched && <p role="alert">लिंक या मीडिया का प्रकार जाँचें। निजी या समयबद्ध लिंक न दें।</p>}
         {matched && src.kind==="video" && <>
+          {isEmbed && <label>वीडियो का फ़्रेम
+            <select value={frameMode} onChange={e=>{
+              const value=e.target.value;
+              setDraft(row=>({...row,frameMode:value,autoRatio:0}));
+              setVerified("");setNote("");setErr("");
+            }}>
+              <option value="auto">Auto · अपने आप</option>
+              <option value="wide">Landscape · 16:9</option>
+              <option value="tall">Portrait · 9:16</option>
+              <option value="square">Square · 1:1</option>
+              <option value="portrait45">Portrait · 4:5</option>
+              <option value="classic">Landscape · 4:3</option>
+              <option value="portrait34">Portrait · 3:4</option>
+              <option value="cinema">Cinema · 21:9</option>
+            </select>
+            <small aria-live="polite">{frameMode!=="auto"?"यह फ़्रेम सिर्फ़ इसी वीडियो पर लागू होगा।":
+              checking?"वीडियो का अनुपात जाँच रहे हैं…":autoRatio?
+              "अनुपात मिला · "+(autoRatio>1.02?"लैंडस्केप":autoRatio<.98?"पोर्ट्रेट":"स्क्वेयर")+" ("+autoRatio.toFixed(2)+" : 1)":
+              "अनुपात नहीं मिला। प्रीव्यू सही न दिखे तो ऊपर से फ़्रेम चुनें।"}</small>
+          </label>}
           <label>अलग ऑडियो लिंक · वैकल्पिक<input {...field("listenUrl")} maxLength={2000}
             type="url" placeholder="Audiomack गीत लिंक या https://…/bhajan.mp3"/></label>
           <small>{src.embed?"सिर्फ़ सुनें के लिए Audiomack गीत का लिंक या अलग MP3 जोड़ें। मूल वीडियो अपने प्लेयर से चलेगा।":

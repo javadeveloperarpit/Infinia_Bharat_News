@@ -2,7 +2,7 @@ import "server-only";
 import {cache} from "react";
 import {siteConfig} from "@/config/site";
 import {server, show, types, mediaStore} from "@/lib/ibn-status";
-import {isID, textOf, sectionName, sourceOf} from "@/lib/bhakti";
+import {isID, textOf, sectionName, sourceOf, isFrame, validRatio} from "@/lib/bhakti";
 
 export const base=siteConfig.url.replace(/\/+$/,"");
 export const absolute=path=>new URL(path,base+"/").href;
@@ -42,16 +42,52 @@ export function previewSource(s){
   return ik.helper.buildSrc({src,urlEndpoint,signed:true,expiresIn,
     transformation:[{width:1200,height:630,format:"jpg",quality:78}]});
 }
+// Read dimensions only from known oEmbed providers. Never fetch the supplied video URL.
+export async function lookupFrame(raw){
+  const media=sourceOf(raw);
+  if(media?.kind!=="video" || !media.embed)return 0;
+  const endpoint={
+    facebook:"https://graph.facebook.com/v27.0/oembed_video",
+    youtube:"https://www.youtube.com/oembed",
+    vimeo:"https://vimeo.com/api/oembed.json"
+  }[media.provider];
+  if(!endpoint)return 0;
+  const target=new URL(endpoint);
+  target.searchParams.set("url",media.url);
+  target.searchParams.set("maxwidth","640");
+  if(media.provider==="facebook")target.searchParams.set("useiframe","true");
+  if(media.provider==="youtube")target.searchParams.set("format","json");
+  try{
+    const resp=await fetch(target,{
+      signal:AbortSignal.timeout(2200),redirect:"error",
+      headers:{Accept:"application/json"},next:{revalidate:86400}
+    });
+    if(!resp.ok)return 0;
+    const {width,height}=await resp.json();
+    const w=Number(width), h=Number(height);
+    if(!(w>0 && h>0 && w<=10000 && h<=10000))return 0;
+    return validRatio(w/h);
+  }catch{return 0}
+}
+
 export function trackRow(doc,me=null) {
   const {title,kind,url,cover,category,artist,description,created,updated,owner}=doc.data();
   return {id:doc.id,title,kind,url,cover,category,artist,description,created,updated,
     listenUrl:doc.data().listenUrl || "",
+    frameMode:isFrame(doc.data().frameMode)?doc.data().frameMode:"auto",
+    autoRatio:validRatio(doc.data().autoRatio),
     ...(me ? {canEdit:me.role==="admin" || me.id===owner} : {})};
 }
 export const readTrack=cache(async id=>{
   if(!isID(id))return null;
   const doc=await server().db.collection("ibnBhajans").doc(id).get();
-  return doc.exists?trackRow(doc):null;
+  if(!doc.exists)return null;
+  const item=trackRow(doc);
+  // Old recordings need no migration. Only look up a missing automatic ratio.
+  if(item.kind==="video" && item.frameMode==="auto" && !item.autoRatio){
+    item.autoRatio=await lookupFrame(item.url);
+  }
+  return item;
 });
 export async function trackList(after="",size=24,me=null){
   const col=server().db.collection("ibnBhajans");

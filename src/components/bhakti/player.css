@@ -21,10 +21,42 @@
 .ib-manage form>aside{min-width:0}
 @media(max-width:430px){.ibn-player-box .ibn-modes button{padding-inline:7px;font-size:13px}.ib-manage form>aside{padding:12px}.ibn-player-box .ibn-modes{padding:8px}}
 
-.ibn-player-box .ibn-facebook iframe[src*="%2Freel%2F"] {
-  width: min(100%, 400px, 41.625svh);
-  aspect-ratio: 9 / 16;
-  height: auto;
-  min-height: 0;
+
+/* Only the active video. Audio widgets, share covers and status cards are independent. */
+.ibn-player-box .ibn-screen.ibn-sized {
+  --ibn-height: 74vh;
+  --ibn-height: 74svh;
+  width: min(100%, calc(var(--ibn-height) * var(--ibn-ratio)));
   margin-inline: auto;
+  aspect-ratio: var(--ibn-ratio);
+  min-width: 0;
+  min-height: 0;
+  background: #08060a;
+}
+.ibn-player-box .ibn-screen.ibn-sized > iframe,
+.ibn-player-box .ibn-screen.ibn-sized > .ibn-native,
+.ibn-player-box .ibn-screen.ibn-sized > .ibn-native > video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+  max-height: none;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  object-fit: contain;
+}
+.ibn-player-box .ibn-screen.ibn-sized .ibn-native > p {
+  position: absolute;
+  inset: auto 0 0;
+  background: #1b111deb;
+  z-index: 1;
+}
+.ibn-player-box .ibn-screen.ibn-sized video:fullscreen {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

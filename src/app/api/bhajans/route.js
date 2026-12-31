@@ -1,6 +1,6 @@
 import {server, authenticate, requireStaff, uid, check} from "@/lib/ibn-status";
 import {isID,parseTrack} from "@/lib/bhakti";
-import {trackList} from "@/lib/bhakti-server";
+import {trackList,lookupFrame} from "@/lib/bhakti-server";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -15,6 +15,9 @@ async function handle(req){
     check(req.headers.get("x-ibn-panel")==="staff",403,"एडमिन पैनल से लॉग इन करें।");
     const ctx=server(), me=await authenticate(req,ctx);
     requireStaff(me);
+    if(req.method==="GET" && params.has("frame")){
+      return json({ratio:await lookupFrame(params.get("frame"))});
+    }
     if(req.method==="GET")return json(await trackList(params.get("after")||"",24,me));
     check(req.headers.get("content-type")?.startsWith("application/json"),415);
     check(Number(req.headers.get("content-length")||0)<16000,413);

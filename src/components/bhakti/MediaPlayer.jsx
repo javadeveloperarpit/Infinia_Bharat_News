@@ -1,10 +1,10 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {Headphones,MonitorPlay,ExternalLink} from "lucide-react";
-import {sourceOf,mediaNames,defaultCover,validListenSource} from "@/lib/bhakti";
+import {sourceOf,mediaNames,defaultCover,validListenSource,frameOptions,isFrame,validRatio} from "@/lib/bhakti";
 import "./player.css";
 
-function Native({entry,listen,cover,title,position,player,report}){
+function Native({entry,listen,cover,title,position,player,report,onRatio}){
   const asAudio=listen||entry.kind==="audio";
   const Tag=asAudio?"audio":"video";
   const [error,setError]=useState(false);
@@ -30,9 +30,15 @@ function Native({entry,listen,cover,title,position,player,report}){
     }).catch(()=>{if(!disposed)fail()});
     return ()=>{disposed=true;engine?.destroy();el.removeAttribute("src");el.load()};
   },[hls,url]);
+  function measure(el){
+    if(!asAudio && el.videoWidth>0 && el.videoHeight>0){
+      onRatio(el.videoWidth/el.videoHeight);
+    }
+  }
   function ready(e){
     const el=e.currentTarget;
     if(!asAudio && !el.videoWidth){fail();return}
+    measure(el);
     setError(false);
     report?.(url,true);
     const prev=position.current;
@@ -48,6 +54,7 @@ function Native({entry,listen,cover,title,position,player,report}){
     {asAudio && <img className="ibn-poster" src={cover||defaultCover} alt=""
       onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src=defaultCover}}}/>}
     <Tag ref={player} controls preload="metadata" src={hls?undefined:url}
+      onResize={asAudio?undefined:e=>measure(e.currentTarget)}
       {...(asAudio?{}:{playsInline:true,poster:cover})} aria-label={title}
       onLoadedMetadata={ready} onPlaying={()=>setHint("")} onError={fail}/>
     {hint && <p role="status">{hint}</p>}
@@ -60,6 +67,13 @@ function Player({item,source,extra,report}){
   const switchable=source.kind==="video" && (!source.embed || !!extra);
   const entry=listen && extra?extra:source;
   const title=item.title||"भजन और सत्संग";
+  const [nativeRatio,setNativeRatio]=useState(16/9);
+  const video=!listen && entry.kind==="video";
+  const chosen=isFrame(item.frameMode)?frameOptions[item.frameMode]:0;
+  const auto=validRatio(item.autoRatio);
+  // Instagram includes its own post header and controls. Keep the existing auto layout.
+  const ratio=!video?0:!entry.embed?nativeRatio:
+    chosen || auto || (entry.provider==="instagram"?0:16/9);
   function choose(next){
     if(next===listen)return;
     const el=player.current;
@@ -76,13 +90,15 @@ function Player({item,source,extra,report}){
       <button type="button" aria-pressed={!listen} onClick={()=>choose(false)}><MonitorPlay size={16}/>वीडियो देखें</button>
       <button type="button" aria-pressed={listen} onClick={()=>choose(true)}><Headphones size={16}/>सिर्फ़ सुनें</button>
     </div>}
-    <div className={"ibn-screen ibn-"+entry.provider}>
+    <div className={"ibn-screen ibn-"+entry.provider+(ratio?" ibn-sized":"")}
+      style={ratio?{"--ibn-ratio":String(ratio)}:undefined}>
       {entry.embed?<iframe key={entry.embed} title={title+" • "+mediaNames[entry.provider]}
         src={entry.embed} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
         style={entry.provider==="audiomack"?{height:252}:undefined}
         onLoad={()=>{if(entry.provider==="audiomack")report?.(entry.url,true)}}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share"/>:
-        <Native key={entry.url+String(listen)} {...{entry,listen,title,position,player,report}} cover={item.cover}/>}
+        <Native key={entry.url+String(listen)} {...{entry,listen,title,position,player,report}}
+          onRatio={setNativeRatio} cover={item.cover}/>}
     </div>
     {entry.embed && <a className="ibn-out" target="_blank" rel="noopener noreferrer" href={entry.url}>
       {mediaNames[entry.provider]} पर खोलें <ExternalLink size={14}/></a>}
