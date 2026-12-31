@@ -12,12 +12,12 @@ export function Cover({item,loading="lazy"}){
 }
 
 export function Tile({item}){
-  const Icon=item.kind==="audio"?Headphones:Play;
+  const Icon=item.kind==="link"?ArrowUpRight:item.kind==="audio"?Headphones:Play;
   return <a className="ib-tile" href={"/bhajans/"+item.id}>
     <div className="ib-cover"><Cover item={item}/><span><Icon size={13}/>{item.category}</span>
-      <i><Play size={15} fill="currentColor"/></i></div>
+      <i>{item.kind==="link"?<ArrowUpRight size={15}/>:<Play size={15} fill="currentColor"/>}</i></div>
     <div className="ib-caption"><b>{item.title}</b>
-      <small>{item.artist || (item.kind==="audio"?"ऑडियो":"वीडियो")}</small>
+      <small>{item.artist || (item.kind==="link"?"मूल साइट पर खोलें":item.kind==="audio"?"ऑडियो":"वीडियो")}</small>
     </div>
   </a>;
 }

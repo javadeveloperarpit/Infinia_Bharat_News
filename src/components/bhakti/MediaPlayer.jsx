@@ -73,7 +73,7 @@ function Player({item,source,extra,report}){
   const auto=validRatio(item.autoRatio);
   // Instagram includes its own post header and controls. Keep the existing auto layout.
   const ratio=!video?0:!entry.embed?nativeRatio:
-    chosen || auto || (entry.provider==="instagram"?0:16/9);
+    chosen || auto || (entry.provider==="instagram"?0:entry.provider==="tiktok"?9/16:16/9);
   function choose(next){
     if(next===listen)return;
     const el=player.current;
@@ -94,8 +94,8 @@ function Player({item,source,extra,report}){
       style={ratio?{"--ibn-ratio":String(ratio)}:undefined}>
       {entry.embed?<iframe key={entry.embed} title={title+" • "+mediaNames[entry.provider]}
         src={entry.embed} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
-        style={entry.provider==="audiomack"?{height:252}:undefined}
-        onLoad={()=>{if(entry.provider==="audiomack")report?.(entry.url,true)}}
+        style={entry.provider==="audiomack"?{height:252}:entry.provider==="apple"?{height:450}:undefined}
+        onLoad={()=>{if(entry.kind==="audio")report?.(entry.url,true)}}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share"/>:
         <Native key={entry.url+String(listen)} {...{entry,listen,title,position,player,report}}
           onRatio={setNativeRatio} cover={item.cover}/>}
@@ -109,6 +109,16 @@ export function MediaPlayer({item,report}){
   const source=sourceOf(item.url,item.kind);
   const secondary=sourceOf(item.listenUrl,"audio");
   if(!source)return <p role="alert">मीडिया लिंक उपलब्ध नहीं है।</p>;
+  if(source.kind==="link")return <div className="ibn-player-box">
+    <img src={item.cover||defaultCover} alt="" style={{display:"block",width:"100%",aspectRatio:"1200 / 630",objectFit:"cover"}}/>
+    <div style={{display:"grid",justifyItems:"center",padding:"18px 12px",gap:8,textAlign:"center"}}>
+      <small style={{color:"#ffe8c0",overflowWrap:"anywhere",maxWidth:"100%"}}>{new URL(source.url).hostname}</small>
+      <a href={source.url} target="_blank" rel="noopener noreferrer nofollow"
+        style={{display:"inline-flex",alignItems:"center",gap:8,borderRadius:30,padding:"10px 18px",fontWeight:700,background:"#ffe0a8",color:"#361328"}}>
+        मूल साइट पर खोलें <ExternalLink size={16}/>
+      </a>
+    </div>
+  </div>;
   const extra=validListenSource(secondary)?secondary:null;
   return <Player key={source.url+"|"+source.kind+"|"+(extra?.url||"")} {...{source,extra,item,report}}/>;
 }

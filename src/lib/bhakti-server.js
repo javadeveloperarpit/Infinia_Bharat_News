@@ -103,6 +103,9 @@ export async function trackList(after="",size=24,me=null){
   return {items,next:result.size>size?items.at(-1).id:null};
 }
 export function structuredMedia({kind,title,description,created,url,cover,path,expires}) {
+  if(kind==="link")return JSON.stringify({"@context":"https://schema.org","@type":"WebPage",
+    name:title,url:absolute(path),description:description||title,image:absolute(cover),relatedLink:url,
+    inLanguage:"hi"}).replace(/</g,"\\u003c");
   const src=sourceOf(url,kind);
   const obj={"@context":"https://schema.org","@type":kind==="audio"?"AudioObject":kind==="video"?"VideoObject":"ImageObject",
     name:title,description:description||title,url:absolute(path),thumbnailUrl:[absolute(cover)],

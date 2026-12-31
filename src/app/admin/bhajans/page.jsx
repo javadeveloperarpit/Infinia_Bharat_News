@@ -7,6 +7,7 @@ import {Cover} from "@/components/bhakti/Collection";
 import {MediaPlayer} from "@/components/bhakti/MediaPlayer";
 import {sourceOf,mediaNames,parseTrack,directLink,automaticCover,genres,defaultCover,validListenSource} from "@/lib/bhakti";
 import {isFrame, validRatio} from "@/lib/bhakti";
+import {shortMedia,mediaPaste} from "@/lib/bhakti";
 import "./manage.css";
 
 const blank={kind:"auto",listenUrl:"",title:"",artist:"",category:"भजन",description:"",url:"",cover:""};
@@ -80,7 +81,7 @@ function Catalog(){
   const preview=matched?{...sizedDraft,kind:src.kind,url:src.url,cover,listenUrl:secondaryOk?audio:""}:null;
   const stamp=preview?JSON.stringify([src.url,src.kind,audio,frameMode,autoRatio]):"";
   const audioReady=!audio || (secondaryOk && tested[extra.url]);
-  const primaryReady=matched && ((src.embed && src.provider!=="audiomack") || tested[src.url]);
+  const primaryReady=matched && (src.kind==="link" || (src.embed && src.provider!=="audiomack") || tested[src.url]);
   const minimum=primaryReady && audioReady && secondaryOk && !checking;
   function report(url,valid){
     setTested(old=>({...old,[url]:valid}));
@@ -152,14 +153,14 @@ function Catalog(){
         <h2>{draft.id?"रिकॉर्डिंग बदलें":"नई रिकॉर्डिंग"}</h2>
         <div className="ibm-pair">
           <label>मीडिया<select {...field("kind")}><option value="auto">अपने आप पहचानें</option>
-            <option value="video">वीडियो</option><option value="audio">ऑडियो</option></select></label>
+            <option value="video">वीडियो</option><option value="audio">ऑडियो</option><option value="link">मूल साइट पर खोलें ↗</option></select></label>
           <label>श्रेणी<select {...field("category")}>{genres.map(g=><option key={g}>{g}</option>)}</select></label>
         </div>
-        <label>वीडियो या ऑडियो लिंक<input {...field("url")} required maxLength={2000}
+        <label>वीडियो या ऑडियो लिंक<input {...field("url")} onPaste={e=>pasteMedia(e,field("url"))} required maxLength={2000}
           placeholder="YouTube, Audiomack, MP4, MP3, Spotify…" autoComplete="off"/></label>
-        <small>एक सार्वजनिक लिंक डालें। बिना एक्सटेंशन की सीधी फ़ाइल के लिए ऊपर मीडिया चुनें।</small>
-        {matched && <small className="ibn-source">{mediaNames[src.provider]} · {src.kind==="video"?"वीडियो":"ऑडियो"}</small>}
-        {draft.url && !matched && <p role="alert">लिंक या मीडिया का प्रकार जाँचें। निजी या समयबद्ध लिंक न दें।</p>}
+        <small>ऐप से कॉपी किया लिंक पेस्ट करें। सीधी फ़ाइल का प्रकार न मिले तो ऊपर वीडियो या ऑडियो चुनें।</small>
+        {matched && <small className="ibn-source">{mediaNames[src.provider]} · {src.kind==="link"?"मूल साइट पर खुलेगा":src.kind==="video"?"वीडियो":"ऑडियो"}</small>}
+        {draft.url && !matched && <ShareHint key={draft.url} raw={draft.url} setDraft={setDraft} setVerified={setVerified}/> }
         {matched && src.kind==="video" && <>
           {isEmbed && <label>वीडियो का फ़्रेम
             <select value={frameMode} onChange={e=>{
@@ -181,11 +182,11 @@ function Catalog(){
               "अनुपात मिला · "+(autoRatio>1.02?"लैंडस्केप":autoRatio<.98?"पोर्ट्रेट":"स्क्वेयर")+" ("+autoRatio.toFixed(2)+" : 1)":
               "अनुपात नहीं मिला। प्रीव्यू सही न दिखे तो ऊपर से फ़्रेम चुनें।"}</small>
           </label>}
-          <label>अलग ऑडियो लिंक · वैकल्पिक<input {...field("listenUrl")} maxLength={2000}
-            type="url" placeholder="Audiomack गीत लिंक या https://…/bhajan.mp3"/></label>
-          <small>{src.embed?"सिर्फ़ सुनें के लिए Audiomack गीत का लिंक या अलग MP3 जोड़ें। मूल वीडियो अपने प्लेयर से चलेगा।":
+          <label>अलग ऑडियो लिंक · वैकल्पिक<input {...field("listenUrl")} onPaste={e=>pasteMedia(e,field("listenUrl"))} maxLength={2000}
+            type="url" placeholder="Spotify, SoundCloud, Audiomack या https://…/bhajan.mp3"/></label>
+          <small>{src.embed?"सिर्फ़ सुनें के लिए Audiomack, Spotify, Apple Music, SoundCloud या अलग ऑडियो फ़ाइल का लिंक दें।":
             "सीधे वीडियो की आवाज़ उसी फ़ाइल से सुन सकते हैं। कम डेटा के लिए अलग MP3 दें।"}</small>
-          {!secondaryOk && <p role="alert">दूसरे लिंक के लिए सार्वजनिक Audiomack गीत या सीधे ऑडियो का लिंक दें।</p>}
+          {!secondaryOk && <ShareHint key={"audio"+draft.listenUrl} raw={draft.listenUrl} setDraft={setDraft} setVerified={setVerified} audio/>}
         </>}
         <label>शीर्षक<input {...field("title")} required maxLength={120} placeholder="जैसे संध्या आरती"/></label>
         <label>गायक या वक्ता<input {...field("artist")} maxLength={90}/></label>
@@ -194,7 +195,7 @@ function Catalog(){
         <label>परिचय<textarea {...field("description")} maxLength={1200} rows={3}/></label>
         {preview && <label className="ibn-check"><input type="checkbox"
           checked={verified===stamp} disabled={!minimum} onChange={e=>setVerified(e.target.checked?stamp:"")}/>
-          मैंने प्रीव्यू में प्लेबैक और आवाज़ जाँच ली है।</label>}
+          {src.kind==="link"?"मैंने मूल पेज खोला और सार्वजनिक लिंक जाँच लिया है।":"मैंने प्रीव्यू में प्लेबैक और आवाज़ जाँच ली है।"}</label>}
         <div className="ibm-line">
           <button disabled={!ready || busy || !readyArt || !minimum || !stamp || verified!==stamp} type="submit">{draft.id?"बदलाव सेव करें":"प्रकाशित करें"}</button>
           <button type="button" onClick={reset}>रीसेट</button>
@@ -208,7 +209,7 @@ function Catalog(){
         {preview && <><p>शेयर कवर</p><div className="ibn-cover"><Cover item={{cover}} loading="eager"/></div></>}
         {preview && (src.provider==="audiomack" || extra?.provider==="audiomack") &&
           <p>Audiomack में ▶ दबाकर आवाज़ जाँचें। प्लेयर न चले तो नीचे दिए लिंक से मूल गीत खोलें।</p>}
-        {preview && <p>{src.embed?"प्ले दबाकर देखें। अगर अनुमति या लॉगिन माँगे तो दूसरा लिंक चुनें।":
+        {preview && <p>{src.kind==="link"?"यह लिंक मूल वेबसाइट पर खुलेगा। प्रकाशन से पहले उसे खोलकर जाँचें।":src.embed?"प्ले दबाकर देखें। अगर अनुमति या लॉगिन माँगे तो दूसरा लिंक चुनें।":
           primaryReady?"फ़ाइल मिली। प्ले दबाकर आवाज़ जाँचें।":"मीडिया की जाँच हो रही है…"}</p>}
         {audio && secondaryOk && !audioReady && <p>ऊपर सिर्फ़ सुनें दबाकर अलग ऑडियो भी जाँचें।</p>}
         {badArt && <p role="alert">कवर नहीं खुला। JPG, PNG या WebP की सार्वजनिक लिंक डालें।</p>}
@@ -218,7 +219,7 @@ function Catalog(){
     <div className="ibm-line"><h2>प्रकाशित संग्रह</h2><button disabled={busy} onClick={()=>load()}><RefreshCw size={15}/> रीफ़्रेश</button></div>
     {items.map(item=><div key={item.id} className="ibm-item">
       <a href={"/bhajans/"+item.id}><Cover item={item}/></a>
-      <div><b>{item.title}</b><small>{item.kind==="audio"?<Music2 size={14}/>:<Play size={14}/>} {item.category} · {item.artist}</small></div>
+      <div><b>{item.title}</b><small>{item.kind==="link"?<ArrowUpRight size={14}/>:item.kind==="audio"?<Music2 size={14}/>:<Play size={14}/>} {item.category} · {item.artist}</small></div>
       {item.canEdit&&<div className="ibm-line">
         <button disabled={busy} onClick={()=>edit(item)}>बदलें</button>
         <button disabled={busy} onClick={()=>remove(item)}>हटाएँ</button>
@@ -232,4 +233,74 @@ export default function Page(){
   const {user,loading}=useAuth();
   if(loading||!user)return null;
   return <Catalog key={user.uid}/>;
+}
+
+// Normalize app share text only in the two media inputs. Never alter the cover field.
+function pasteMedia(event,field){
+  const raw=event.clipboardData?.getData("text/plain");
+  if(!raw)return;
+  const value=mediaPaste(raw);
+  if(value===raw || !/^https:\/\//i.test(value))return;
+  event.preventDefault();
+  field.onChange({target:{value}});
+}
+
+function ShareHint({raw,setDraft,audio=false,setVerified}){
+  const shared=shortMedia(raw);
+  const short=shared?.url;
+  const [problem,setProblem]=useState("");
+  const [attempt,retry]=useState(0);
+  const field=audio?"listenUrl":"url";
+  useEffect(()=>{
+    if(!short)return;
+    const ac=new AbortController();
+    const deadline=setTimeout(()=>{
+      ac.abort();
+      setProblem("जवाब आने में देर हुई।");
+    },11000);
+    const timer=setTimeout(async()=>{
+      try{
+        const session=await staffSession();
+        if(ac.signal.aborted)return;
+        const response=await fetch("/api/bhajans/resolve",{
+          signal:ac.signal,cache:"no-store",method:"POST",body:short,
+          headers:{"Content-Type":"text/plain","x-ibn-panel":"staff",Authorization:"Bearer "+session.token}
+        });
+        const data=await response.json().catch(()=>({}));
+        if(ac.signal.aborted)return;
+        const media=sourceOf(data.url);
+        if(!response.ok || !media?.embed){
+          setProblem(data.error||"लिंक की जाँच नहीं हो सकी।");
+          return;
+        }
+        if(audio && !validListenSource(media)){
+          setProblem("यह वीडियो है। अलग ऑडियो के लिए गाने का लिंक दें।");
+          return;
+        }
+        setDraft(row=>row[field]===raw?
+          {...row,[field]:media.url,...(audio?{}:{kind:"auto"})}:row);
+      }catch{
+        if(!ac.signal.aborted)setProblem("नेटवर्क और एडमिन लॉग इन जाँचें।");
+      }finally{clearTimeout(deadline)}
+    },350);
+    return ()=>{clearTimeout(timer);clearTimeout(deadline);ac.abort()};
+  },[raw,short,field,attempt,audio,setDraft]);
+
+  if(short && !problem)return <small role="status">शेयर लिंक से मीडिया का पता ढूँढ रहे हैं…</small>;
+  const external=!audio && !short && sourceOf(raw,"link");
+  const href=short || external?.url;
+  return <div role="alert">
+    <strong>{problem || (audio?"ऑडियो लिंक जाँचें। गाने या ऑडियो फ़ाइल का सार्वजनिक लिंक दें।":
+       external?"यह लिंक अपने आप नहीं चल सका।":"लिंक जाँचें। सार्वजनिक HTTPS लिंक दें।")}</strong>
+    {short && <p>मूल ऐप की जगह ब्राउज़र में खोलें और एड्रेस बार का पूरा सार्वजनिक लिंक पेस्ट करें।</p>}
+    {external && <p>सीधी फ़ाइल के लिए ऊपर वीडियो या ऑडियो चुनें। दूसरे पेज के लिए आप बाहर खुलने वाला लिंक जोड़ सकते हैं।</p>}
+    <div className="ibm-line">
+      {href && <a target="_blank" rel="noopener noreferrer" href={href}>{new URL(href).hostname} पर जाँचें ↗</a>}
+      {short && <button type="button" onClick={()=>{setProblem("");retry(n=>n+1)}}>दोबारा जाँचें</button>}
+      {external && <button type="button" onClick={()=>{
+        setVerified("");
+        setDraft(row=>row.url===raw?{...row,kind:"link",listenUrl:""}:row);
+      }}>मूल साइट का लिंक जोड़ें</button>}
+    </div>
+  </div>;
 }

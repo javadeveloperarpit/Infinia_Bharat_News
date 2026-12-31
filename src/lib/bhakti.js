@@ -11,7 +11,7 @@ export function statusTitle(s) {
 }
 
 export const defaultCover="/bhakti-cover.jpg";
-export const mediaNames={file:"Direct",hls:"HLS",youtube:"YouTube",audiomack:"Audiomack",vimeo:"Vimeo",
+export const mediaNames={external:"वेबसाइट",apple:"Apple Music",tiktok:"TikTok",file:"Direct",hls:"HLS",youtube:"YouTube",audiomack:"Audiomack",vimeo:"Vimeo",
   soundcloud:"SoundCloud",spotify:"Spotify",facebook:"Facebook",instagram:"Instagram",drive:"Google Drive"};
 
 function asUrl(raw){
@@ -45,9 +45,9 @@ export function directLink(raw,kind){
   return m && !m.embed && m.kind===kind ? m.url : "";
 }
 export function validListenSource(m){
-  return m?.kind==="audio" && (!m.embed || m.provider==="audiomack");
+  return m?.kind==="audio";
 }
-export function sourceOf(raw,hint="auto"){
+function basicSource(raw,hint="auto"){
   const u=asUrl(raw);
   if(!u)return null;
   const h=u.hostname, path=u.pathname.replace(/\/+$/,""), q=u.searchParams;
@@ -153,10 +153,140 @@ export function parseTrack(input){
   if(!cover)throw Error("JPG, PNG या WebP का सार्वजनिक कवर लिंक दें।");
   const extra=audio?sourceOf(audio,"audio"):null;
   if(audio && (src.kind!=="video" || !validListenSource(extra) || extra.url===src.url))
-    throw Error("अलग ऑडियो में सार्वजनिक Audiomack गीत या सीधे ऑडियो का लिंक दें।");
+    throw Error("अलग ऑडियो में गाने या ऑडियो फ़ाइल का सार्वजनिक लिंक दें।");
   const embedded=src.kind==="video" && !!src.embed;
   const frameMode=embedded && isFrame(input.frameMode)?input.frameMode:"auto";
   const autoRatio=embedded && frameMode==="auto"?validRatio(input.autoRatio):0;
   return {title,artist,description,category,kind:src.kind,url:src.url,cover,
     listenUrl:extra?.url||"",frameMode,autoRatio};
+}
+
+// Clean only media shared by an editor. Never fetch unrecognized URLs on the server.
+const providersOnly=["facebook.com","fb.watch","instagram.com","instagr.am","youtube.com","youtu.be","youtube-nocookie.com",
+  "soundcloud.com","soundcloud.app.goo.gl","spotify.com","spotify.link","spoti.fi","spotify.app.link",
+  "audiomack.com","vimeo.com","google.com","music.apple.com","apple.co","tiktok.com","x.com","twitter.com",
+  "dailymotion.com","dai.ly","jiosaavn.com","gaana.com","whatsapp.com","t.me","pin.it","pinterest.com",
+  "bit.ly","tinyurl.com","cutt.ly","t.co","is.gd","snapchat.com","amzn.to","amazon.in","amazon.com"];
+const shortDomains=new Map([
+  ["fb.watch","facebook"],["on.soundcloud.com","soundcloud"],["soundcloud.app.goo.gl","soundcloud"],
+  ["spotify.link","spotify"],["spoti.fi","spotify"],["spotify.app.link","spotify"],
+  ["vm.tiktok.com","tiktok"],["vt.tiktok.com","tiktok"],["apple.co","apple"],
+  ["bit.ly","any"],["tinyurl.com","any"],["cutt.ly","any"],["is.gd","any"],["t.co","any"]
+]);
+
+export function mediaPaste(value){
+  const s=String(value||"").trim();
+  const list=s.match(/https:\/\/[^\s<>"'\u200B-\u200F]+/gi)||[];
+  if(list.length===1 && s!==list[0])
+    return list[0].replace(/[.,!;:।)\]}>]+$/u,"");
+  if(!s.includes("://") && /^[a-z0-9.-]+\//i.test(s)){
+    const h=s.split("/")[0].toLowerCase();
+    if(providersOnly.some(d=>isHost(h,d)))return "https://"+s;
+  }
+  return s;
+}
+
+function safeMedia(raw){
+  if(typeof raw!=="string" || /[\s\\]/.test(raw.trim()))return null;
+  const u=asUrl(raw);
+  if(!u || u.href.length>2000 || /(?:^|\.)(?:localhost|local|lan|internal|invalid|test|example|home|corp|arpa|onion)$/.test(u.hostname)
+    || /\/s-[a-z0-9]{5,}\/?$/i.test(u.pathname) && isHost(u.hostname,"soundcloud.com"))return null;
+  for(const k of [...u.searchParams.keys()]){
+    if(/(?:secret|auth|token|password|signature|credential|resourcekey|expires|session|^sig$|^key$|^x-amz-|^x-goog-|^hash$|^pwd$|^private)/i.test(k))return null;
+    if(/^(utm_.*|si|fbclid|gclid|igsh|igshid|mibextid|ref_src|feature|share_token_id)$/i.test(k))u.searchParams.delete(k);
+  }
+  return u;
+}
+
+// Both client and route use this list. A fetch target is reconstructed from a known host and path.
+export function shortMedia(raw){
+  const u=safeMedia(raw);
+  if(!u)return null;
+  const h=u.hostname,p=u.pathname.replace(/\/+$/,"");
+  const code=/^\/[\w-]{3,110}$/;
+  if(shortDomains.has(h) && code.test(p))
+    return {url:"https://"+h+p+(h==="fb.watch" || h.endsWith(".tiktok.com")?"/":""),provider:shortDomains.get(h)};
+  if(["www.facebook.com","facebook.com","m.facebook.com","web.facebook.com"].includes(h) &&
+    /^\/share\/(?:[vr]\/)?[\w-]{4,100}$/.test(p))
+    return {url:"https://www.facebook.com"+p+"/",provider:"facebook"};
+  if(["instagram.com","www.instagram.com","m.instagram.com"].includes(h) &&
+    /^\/share\/(?:(?:reel|p|tv)\/)?[\w-]{4,100}$/.test(p))
+    return {url:"https://www.instagram.com"+p+"/",provider:"instagram"};
+  if(h==="open.spotify.com" && /^\/(?:share|s)\/[\w-]{4,120}$/.test(p))
+    return {url:"https://open.spotify.com"+p,provider:"spotify"};
+  if(["www.tiktok.com","tiktok.com"].includes(h) && /^\/t\/[\w-]{4,60}$/.test(p))
+    return {url:"https://www.tiktok.com"+p+"/",provider:"tiktok"};
+  return null;
+}
+
+function siteOnly(u){
+  if(u.hash || /\.(?:exe|bat|cmd|msi|apk|dmg|zip|ps1|scr|js|vbs|jar|sh)$/i.test(u.pathname))return null;
+  // External links are an explicit editorial choice. Keep only public navigation parameters.
+  for(const [k,v] of u.searchParams){
+    if(!/^(id|v|video|song|track|playlist|album|page|p|post|post_id|story_fbid|i|list|t|start|lang|usp|index|q|s|a|item|media|type|lid|pt|ct|mt|ref|share|context|app|src|source|is_from_webapp|sender_device)$/i.test(k) ||
+      v.length>180 || /[\\/:@]/.test(v))return null;
+  }
+  return {provider:"external",kind:"link",url:u.href,cover:"",embed:""};
+}
+
+export function sourceOf(raw,hint="auto"){
+  const u=safeMedia(raw);
+  if(!u)return null;
+  if(hint==="link")return siteOnly(u);
+  if(shortMedia(u.href))return null;
+  const h=u.hostname,p=u.pathname.replace(/\/+$/,""),q=u.searchParams;
+  const entry=(provider,kind,url,embed)=>({provider,kind,url,embed,cover:""});
+  if(["youtube.com","m.youtube.com","www.youtube.com","music.youtube.com","www.youtube-nocookie.com"].includes(h)){
+    if(["/playlist","/embed/videoseries"].includes(p) && /^[\w-]{8,110}$/.test(q.get("list")||"")){
+      const id=q.get("list");
+      return entry("youtube","video","https://www.youtube.com/playlist?list="+id,
+        "https://www.youtube-nocookie.com/embed/videoseries?list="+id+"&playsinline=1");
+    }
+    if(p==="/watch" && !q.get("v"))return null;
+  }
+  if(["instagram.com","www.instagram.com","m.instagram.com","instagr.am"].includes(h)){
+    const m=p.match(/^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]{5,35})(?:\/embed)?$/);
+    if(!m || p.startsWith("/share/"))return null;
+    return basicSource("https://www.instagram.com/"+(m[1]==="reels"?"reel":m[1])+"/"+m[2]+"/");
+  }
+  if(["facebook.com","www.facebook.com","m.facebook.com","web.facebook.com","fb.com"].includes(h)){
+    const reel=p.match(/^\/reels?\/(\d{5,25})$/);
+    if(reel)return basicSource("https://www.facebook.com/reel/"+reel[1]+"/");
+    const video=p.match(/^\/(?:[\w.-]+\/)?videos\/(?:[\w.%-]+\/)?(\d{5,25})$/);
+    const id=video?.[1] || (["/watch","/video.php","/video","/watch/live"].includes(p)?q.get("v"):"");
+    if(/^\d{5,25}$/.test(id||"")){
+      if(/^\/[\w.-]+\/videos\/\d+$/.test(p))return basicSource("https://www.facebook.com"+p+"/");
+      return basicSource("https://www.facebook.com/watch/?v="+id);
+    }
+    return null;
+  }
+  if(h==="drive.google.com"){
+    const file=p.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]{10,180})(?:\/(?:view|preview|edit))?$/);
+    const id=file?.[1] || (["/open","/uc"].includes(p)?q.get("id"):"");
+    return /^[\w-]{10,180}$/.test(id||"")?basicSource("https://drive.google.com/file/d/"+id+"/view",hint):null;
+  }
+  if(["vimeo.com","www.vimeo.com","player.vimeo.com"].includes(h)){
+    if(q.has("h"))return null;
+    const v=p.match(/^\/(?:channels\/[\w-]+\/|groups\/[\w-]+\/videos\/|video\/)?(\d{1,15})$/);
+    return v?basicSource("https://vimeo.com/"+v[1]):null;
+  }
+  if(h==="open.spotify.com"){
+    const part=p.match(/^\/(?:intl-[\w-]+\/)?(?:embed\/)?((?:track|episode|artist|album|playlist|show)\/[a-zA-Z0-9]{22})$/)?.[1];
+    return part?entry("spotify","audio","https://open.spotify.com/"+part,"https://open.spotify.com/embed/"+part):null;
+  }
+  if(h==="music.apple.com" || h==="embed.music.apple.com"){
+    const item=p.match(/^\/([a-z]{2})\/(album|song|playlist)\/(?:[^/]+\/)?([\w.-]{3,100})$/i);
+    if(!item || /%2f|%5c/i.test(p))return null;
+    const path=p+(item[2]==="album" && /^\d{1,22}$/.test(q.get("i")||"")?"?i="+q.get("i"):"");
+    return entry("apple","audio","https://music.apple.com"+path,"https://embed.music.apple.com"+path);
+  }
+  if(["www.tiktok.com","tiktok.com","m.tiktok.com"].includes(h)){
+    const id=p.match(/^\/@[\w.-]+\/video\/(\d{10,25})$/)?.[1];
+    return id?entry("tiktok","video","https://www.tiktok.com"+p,"https://www.tiktok.com/player/v1/"+id):null;
+  }
+  if(isHost(h,"soundcloud.com") && /^\/(?:discover|login|signup|search|you|pages|settings|stream|terms-of-use)\b/.test(p))return null;
+  const known=providersOnly.some(d=>isHost(h,d));
+  const native=basicSource(u.href,known?"auto":hint);
+  if(known && native && !native.embed)return null;
+  return native;
 }
